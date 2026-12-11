@@ -10,7 +10,9 @@ from app.core.config import Settings
 from app.core.rate_limit import RateLimitExceededError, SlidingWindowRateLimiter
 from app.providers.base import ProviderError
 from app.providers.demo import DemoTrafficProvider
+from app.providers.factory import ProviderRegistry
 from app.providers.tomtom import TomTomProvider
+from app.routing.geometry import approx_bbox_area_km2, clamp_bbox_to_max_area, corridor_incident_bboxes
 from app.schemas.common import BoundingBox, Coordinate, DataProvenance
 from app.schemas.routing import RoutePreference
 from app.traffic.analyzer import classify_congestion
@@ -106,3 +108,16 @@ async def test_tomtom_raises_when_no_cache_and_api_down():
             RoutePreference.FASTEST,
         )
     await provider.close()
+
+
+def test_oversized_intercity_bbox_clamped_below_tomtom_limit():
+    huge = BoundingBox(min_lon=72.5384, min_lat=12.9549, max_lon=79.6368, max_lat=26.3122)
+    assert approx_bbox_area_km2(huge) > 100_000.0
+    clamped = clamp_bbox_to_max_area(huge, max_area_km2=8000.0)
+    assert approx_bbox_area_km2(clamped) <= 8500.0
+
+    corridor_boxes = corridor_incident_bboxes(
+        [Coordinate(lat=12.9756, lon=77.6066), Coordinate(lat=26.3122, lon=72.5384)]
+    )
+    assert len(corridor_boxes) >= 2
+    assert all(approx_bbox_area_km2(b) <= 10_000.0 for b in corridor_boxes)

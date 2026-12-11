@@ -2,6 +2,11 @@
 
 All notable changes to **RouteIQ** will be documented in this file.
 
+## [0.2.4] - 2026-12-12
+### Fixed
+- Automatically clamped oversized bounding boxes (`> 8,000 km^2`) in `TomTomProvider.get_traffic_incidents` and split long inter-city route corridors into up to 3 checkpoint bounding boxes (`corridor_incident_bboxes`) so TomTom Incident Details v5 never rejects wide inter-city routes with HTTP 400 (`10,000 km^2` cap).
+- Clamped anomaly detection bounding boxes in `frontend/src/App.tsx`.
+
 ## [0.2.3] - 2026-12-12
 ### Added
 - **Google Maps Platform Frontend Support:** Installed `@vis.gl/react-google-maps` and added `frontend/src/components/GoogleMapView.tsx` with `google.maps.TrafficLayer`, route polylines, closure dashed lines, custom SVG incident/anomaly/report markers, InfoWindows, dark/light styling, and India region bias.

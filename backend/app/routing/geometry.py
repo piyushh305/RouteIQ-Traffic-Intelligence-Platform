@@ -76,3 +76,51 @@ def sample_polyline_points(polyline: list[Coordinate], max_samples: int = 5) -> 
         return list(polyline)
     step = (len(polyline) - 1) / float(max_samples - 1)
     return [polyline[round(i * step)] for i in range(max_samples)]
+
+
+def approx_bbox_area_km2(bbox: BoundingBox) -> float:
+    """Estimate geographic bounding box area in km^2."""
+    mid_lat = (bbox.min_lat + bbox.max_lat) / 2.0
+    km_per_deg_lat = 111.32
+    km_per_deg_lon = 111.32 * max(0.1, math.cos(math.radians(mid_lat)))
+    height_km = max(0.0, bbox.max_lat - bbox.min_lat) * km_per_deg_lat
+    width_km = max(0.0, bbox.max_lon - bbox.min_lon) * km_per_deg_lon
+    return height_km * width_km
+
+
+def clamp_bbox_to_max_area(bbox: BoundingBox, max_area_km2: float = 8000.0) -> BoundingBox:
+    """Shrink an oversized bounding box proportionally around its center to stay under TomTom's 10,000 km^2 limit."""
+    area = approx_bbox_area_km2(bbox)
+    if area <= max_area_km2 or area <= 0.0:
+        return bbox
+    scale = math.sqrt(max_area_km2 / area)
+    c_lat = (bbox.min_lat + bbox.max_lat) / 2.0
+    c_lon = (bbox.min_lon + bbox.max_lon) / 2.0
+    half_lat = ((bbox.max_lat - bbox.min_lat) / 2.0) * scale
+    half_lon = ((bbox.max_lon - bbox.min_lon) / 2.0) * scale
+    return BoundingBox(
+        min_lon=max(-180.0, round(c_lon - half_lon, 4)),
+        min_lat=max(-90.0, round(c_lat - half_lat, 4)),
+        max_lon=min(180.0, round(c_lon + half_lon, 4)),
+        max_lat=min(90.0, round(c_lat + half_lat, 4)),
+    )
+
+
+def corridor_incident_bboxes(
+    points: list[Coordinate], max_area_km2: float = 8000.0, max_boxes: int = 3
+) -> list[BoundingBox]:
+    """Return 1 bbox for city routes, or up to max_boxes focused corridor bboxes for long inter-city routes."""
+    full_bbox = route_corridor_bbox(points)
+    if approx_bbox_area_km2(full_bbox) <= max_area_km2:
+        return [full_bbox]
+    sampled = sample_polyline_points(points, max_samples=max_boxes)
+    pad = 0.20  # ~44 km x 44 km (~1,900 km^2) per checkpoint, safely below 10,000 km^2
+    return [
+        BoundingBox(
+            min_lon=max(-180.0, round(pt.lon - pad, 4)),
+            min_lat=max(-90.0, round(pt.lat - pad, 4)),
+            max_lon=min(180.0, round(pt.lon + pad, 4)),
+            max_lat=min(90.0, round(pt.lat + pad, 4)),
+        )
+        for pt in sampled
+    ]

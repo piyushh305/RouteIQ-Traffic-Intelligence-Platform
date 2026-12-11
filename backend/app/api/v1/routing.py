@@ -1,5 +1,7 @@
 """Traffic-aware routing, independent ranking, graph routing, and dynamic rerouting endpoints."""
 
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,7 +18,7 @@ from app.ml.anomaly import AnomalyDetectorService
 from app.ml.forecasting import CongestionForecastService
 from app.providers.base import ProviderError
 from app.providers.factory import ProviderRegistry
-from app.routing.geometry import route_corridor_bbox, sample_polyline_points
+from app.routing.geometry import corridor_incident_bboxes, sample_polyline_points
 from app.routing.graph_router import road_network_graph
 from app.routing.ranker import evaluate_reroute, rank_routes
 from app.schemas.routing import (
@@ -51,14 +53,24 @@ async def calculate_ranked_routes(
     except ProviderError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    all_points = [pt for r in routes for pt in r.coordinates] or [req.origin, req.destination]
-    bbox = route_corridor_bbox(all_points)
+    primary_pts = routes[0].coordinates if routes else [req.origin, req.destination]
+    bboxes = corridor_incident_bboxes(primary_pts)
 
     incidents = []
     flows = []
     try:
-        incidents, _ = await provider.get_traffic_incidents(bbox)
-    except ProviderError:
+        inc_batches = await asyncio.gather(
+            *(provider.get_traffic_incidents(b) for b in bboxes),
+            return_exceptions=True,
+        )
+        seen_ids: set[str] = set()
+        for batch in inc_batches:
+            if isinstance(batch, tuple):
+                for inc in batch[0]:
+                    if inc.id not in seen_ids:
+                        seen_ids.add(inc.id)
+                        incidents.append(inc)
+    except Exception:
         incidents = []
 
     try:
@@ -140,11 +152,22 @@ async def check_dynamic_reroute(
     except ProviderError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    bbox = route_corridor_bbox([pt for r in routes for pt in r.coordinates] or [req.origin, req.destination])
+    primary_pts = routes[0].coordinates if routes else [req.origin, req.destination]
+    bboxes = corridor_incident_bboxes(primary_pts)
     incidents = []
     try:
-        incidents, _ = await provider.get_traffic_incidents(bbox)
-    except ProviderError:
+        inc_batches = await asyncio.gather(
+            *(provider.get_traffic_incidents(b) for b in bboxes),
+            return_exceptions=True,
+        )
+        seen_ids: set[str] = set()
+        for batch in inc_batches:
+            if isinstance(batch, tuple):
+                for inc in batch[0]:
+                    if inc.id not in seen_ids:
+                        seen_ids.add(inc.id)
+                        incidents.append(inc)
+    except Exception:
         incidents = []
 
     ranked, _ = rank_routes(routes, req.preference, incidents, [])

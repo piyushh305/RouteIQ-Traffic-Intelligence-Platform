@@ -21,6 +21,7 @@ from app.core.rate_limit import (
     SlidingWindowRateLimiter,
 )
 from app.providers.base import ProviderError, TrafficProvider
+from app.routing.geometry import clamp_bbox_to_max_area
 from app.schemas.common import (
     BoundingBox,
     Coordinate,
@@ -447,7 +448,8 @@ class TomTomProvider(TrafficProvider):
     async def get_traffic_incidents(
         self, bbox: BoundingBox
     ) -> tuple[list[TrafficIncidentItem], ProvenanceMetadata]:
-        bbox_str = f"{bbox.min_lon:.4f},{bbox.min_lat:.4f},{bbox.max_lon:.4f},{bbox.max_lat:.4f}"
+        safe_bbox = clamp_bbox_to_max_area(bbox, max_area_km2=8000.0)
+        bbox_str = f"{safe_bbox.min_lon:.4f},{safe_bbox.min_lat:.4f},{safe_bbox.max_lon:.4f},{safe_bbox.max_lat:.4f}"
         url = f"{TOMTOM_BASE}/traffic/services/5/incidentDetails"
         fields = "{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description,code,iconCategory},startTime,endTime,from,to,length,delay,roadNumbers}}}"
         params = {

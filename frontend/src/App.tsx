@@ -83,11 +83,17 @@ export function App() {
         const allPts = routeRes.routes.flatMap((r) => r.coordinates);
         const lats = allPts.length ? allPts.map((p) => p.lat) : [orig.lat, dest.lat];
         const lons = allPts.length ? allPts.map((p) => p.lon) : [orig.lon, dest.lon];
+        const minLat = Math.min(...lats) - 0.03;
+        const maxLat = Math.max(...lats) + 0.03;
+        const minLon = Math.min(...lons) - 0.03;
+        const maxLon = Math.max(...lons) + 0.03;
+        const midLat = (minLat + maxLat) / 2;
+        const midLon = (minLon + maxLon) / 2;
         const bbox = {
-          min_lon: Math.min(...lons) - 0.03,
-          min_lat: Math.min(...lats) - 0.03,
-          max_lon: Math.max(...lons) + 0.03,
-          max_lat: Math.max(...lats) + 0.03,
+          min_lon: Math.max(minLon, midLon - 0.35),
+          min_lat: Math.max(minLat, midLat - 0.35),
+          max_lon: Math.min(maxLon, midLon + 0.35),
+          max_lat: Math.min(maxLat, midLat + 0.35),
         };
 
         const samplePts = routeRes.routes[0]?.coordinates?.slice(0, 6).filter((_, i) => i % 2 === 0) || [orig, dest];
