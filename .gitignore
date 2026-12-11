@@ -1,0 +1,51 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/dist-ssr/
+*.local
+.vite/
+
+# Databases & Local State
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+
+# ML Artifacts & Large Datasets
+ml/datasets/*.csv
+ml/datasets/*.parquet
+ml/models/*.joblib
+ml/models/*.pkl
+ml/models/*.json
+!ml/models/.gitkeep
+!ml/datasets/.gitkeep
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
