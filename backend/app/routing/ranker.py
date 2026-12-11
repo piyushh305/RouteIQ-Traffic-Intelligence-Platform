@@ -1,10 +1,11 @@
 """Independent route-ranking engine, disruption intersection, explanations, and dynamic rerouter."""
 
 from datetime import datetime, timezone
+import math
 from typing import Optional
 
 from app.core.config import Settings
-from app.routing.geometry import min_distance_to_polyline_meters
+from app.routing.geometry import min_distance_to_polyline_meters, point_to_segment_distance_meters
 from app.schemas.common import Coordinate, ProvenanceMetadata
 from app.schemas.routing import (
     RerouteCheckRequest,
@@ -35,8 +36,38 @@ _CONGESTION_SCORE = {
 }
 
 
+def _same_direction_as_route(pts: list[Coordinate], route_coords: list[Coordinate]) -> bool:
+    """Check whether multi-point incident geometry aligns with the route's travel direction."""
+    if len(pts) < 2 or len(route_coords) < 2:
+        return True
+    ivx = pts[-1].lon - pts[0].lon
+    ivy = pts[-1].lat - pts[0].lat
+    imag = math.hypot(ivx, ivy)
+    if imag <= 1e-8:
+        return True
+
+    mid = pts[len(pts) // 2]
+    best_idx = 0
+    best_dist = float("inf")
+    for idx in range(len(route_coords) - 1):
+        d = point_to_segment_distance_meters(mid, route_coords[idx], route_coords[idx + 1])
+        if d < best_dist:
+            best_dist = d
+            best_idx = idx
+
+    rvx = route_coords[best_idx + 1].lon - route_coords[best_idx].lon
+    rvy = route_coords[best_idx + 1].lat - route_coords[best_idx].lat
+    rmag = math.hypot(rvx, rvy)
+    if rmag <= 1e-8:
+        return True
+
+    cos_theta = (ivx * rvx + ivy * rvy) / (imag * rmag)
+    # Must align forward along our carriageway (not opposite lane or perpendicular cross street)
+    return cos_theta >= 0.70
+
+
 def _closure_intersects_carriageway(inc: TrafficIncidentItem, route_coords: list[Coordinate]) -> bool:
-    """Return True only when a confirmed closure lies directly along the route carriageway (not a side street)."""
+    """Return True only when a confirmed closure lies directly along the route carriageway and direction."""
     if not (inc.is_road_closure and inc.verified):
         return False
     pts = inc.geometry_points if inc.geometry_points else [inc.position]
@@ -44,7 +75,7 @@ def _closure_intersects_carriageway(inc: TrafficIncidentItem, route_coords: list
         close_pts = sum(
             1 for pt in pts if min_distance_to_polyline_meters(pt, route_coords) <= CLOSURE_INTERSECTION_METERS
         )
-        return close_pts >= 2
+        return close_pts >= 2 and _same_direction_as_route(pts, route_coords)
     return min_distance_to_polyline_meters(inc.position, route_coords) <= CLOSURE_INTERSECTION_METERS
 
 
