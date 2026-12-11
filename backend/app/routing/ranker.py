@@ -14,7 +14,8 @@ from app.schemas.routing import (
 )
 from app.schemas.traffic import AnomalyAlert, IncidentSeverity, TrafficIncidentItem
 
-CORRIDOR_INTERSECTION_METERS = 250.0
+CORRIDOR_INTERSECTION_METERS = 150.0
+CLOSURE_INTERSECTION_METERS = 30.0
 DEVIATION_THRESHOLD_METERS = 350.0
 
 _SEVERITY_PENALTY = {
@@ -34,30 +35,45 @@ _CONGESTION_SCORE = {
 }
 
 
+def _closure_intersects_carriageway(inc: TrafficIncidentItem, route_coords: list[Coordinate]) -> bool:
+    """Return True only when a confirmed closure lies directly along the route carriageway (not a side street)."""
+    if not (inc.is_road_closure and inc.verified):
+        return False
+    pts = inc.geometry_points if inc.geometry_points else [inc.position]
+    if len(pts) >= 2:
+        close_pts = sum(
+            1 for pt in pts if min_distance_to_polyline_meters(pt, route_coords) <= CLOSURE_INTERSECTION_METERS
+        )
+        return close_pts >= 2
+    return min_distance_to_polyline_meters(inc.position, route_coords) <= CLOSURE_INTERSECTION_METERS
+
+
 def attach_relevant_disruptions(
     routes: list[RouteOption],
     incidents: list[TrafficIncidentItem],
     anomalies: list[AnomalyAlert],
 ) -> list[RouteOption]:
-    """Check geometric corridor intersection (250m) for each route against incidents & anomalies."""
+    """Check geometric corridor intersection for each route against incidents & anomalies."""
     for route in routes:
         matched_incidents: list[TrafficIncidentItem] = []
+        blocking_closures: list[TrafficIncidentItem] = []
         for inc in incidents:
             dist = min_distance_to_polyline_meters(inc.position, route.coordinates)
-            # Also check any multi-point incident geometry
             if dist > CORRIDOR_INTERSECTION_METERS and len(inc.geometry_points) > 1:
                 dist = min(
                     min_distance_to_polyline_meters(pt, route.coordinates)
                     for pt in inc.geometry_points
                 )
             if dist <= CORRIDOR_INTERSECTION_METERS:
-                matched_incidents.append(inc)
+                if inc.is_road_closure and inc.verified:
+                    if _closure_intersects_carriageway(inc, route.coordinates):
+                        matched_incidents.append(inc)
+                        blocking_closures.append(inc)
+                else:
+                    matched_incidents.append(inc)
 
         route.relevant_incidents = matched_incidents
-        confirmed_closure_incident = any(
-            inc.is_road_closure and inc.verified for inc in matched_incidents
-        )
-        if confirmed_closure_incident:
+        if blocking_closures:
             route.has_confirmed_closure = True
 
         route.has_suspected_anomaly = any(
@@ -70,8 +86,7 @@ def attach_relevant_disruptions(
             route.availability_status = "Blocked — Confirmed Road Closure"
             closure_names = [
                 inc.road_name or inc.title
-                for inc in matched_incidents
-                if inc.is_road_closure and inc.verified
+                for inc in blocking_closures
             ]
             reason_target = closure_names[0] if closure_names else route.name
             route.exclusion_reason = f"Excluded from recommendation due to confirmed road closure on {reason_target}."
