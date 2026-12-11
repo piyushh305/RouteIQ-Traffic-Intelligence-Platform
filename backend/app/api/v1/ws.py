@@ -17,9 +17,9 @@ async def live_traffic_ws(websocket: WebSocket) -> None:
     await websocket.accept()
     live_manager = websocket.app.state.live_manager
 
-    # Default corridor if client connects before sending subscribe payload
-    default_origin = Coordinate(lat=37.7955, lon=-122.3937)
-    default_dest = Coordinate(lat=37.6213, lon=-122.3790)
+    # Default Indian corridor (MG Road -> ITPL Whitefield, Bengaluru) if client connects before subscribe
+    default_origin = Coordinate(lat=12.9756, lon=77.6066)
+    default_dest = Coordinate(lat=12.9850, lon=77.7366)
 
     await live_manager.register(
         ws=websocket,

@@ -1,4 +1,4 @@
-"""Custom NetworkX directed road graph router using Dijkstra & A* with dynamic edge weights."""
+"""Custom NetworkX directed road graph router (Indian urban corridor) using Dijkstra & A*."""
 
 from datetime import datetime, timezone
 from typing import Optional
@@ -11,44 +11,45 @@ from app.schemas.routing import GraphRouteResponse, RoutePreference
 
 
 class RoadNetworkGraph:
-    """Directed urban corridor graph respecting one-way streets, access flags, and turn restrictions."""
+    """Directed Indian urban corridor graph respecting one-way streets, access flags, and turn restrictions."""
 
     def __init__(self) -> None:
         self.graph = nx.DiGraph()
         self.turn_restrictions: set[tuple[str, str, str]] = set()
-        self._build_sample_sf_corridor_graph()
+        self._build_indian_corridor_graph()
 
-    def _build_sample_sf_corridor_graph(self) -> None:
+    def _build_indian_corridor_graph(self) -> None:
         nodes = {
-            "ferry_building": Coordinate(lat=37.7955, lon=-122.3937),
-            "civic_center": Coordinate(lat=37.7793, lon=-122.4193),
-            "mission_16th": Coordinate(lat=37.7650, lon=-122.4197),
-            "potrero_101": Coordinate(lat=37.7592, lon=-122.4025),
-            "cesar_chavez_101": Coordinate(lat=37.7484, lon=-122.4055),
-            "alamany_280": Coordinate(lat=37.7346, lon=-122.4265),
-            "daly_city_280": Coordinate(lat=37.7061, lon=-122.4694),
-            "bayshore_3rd": Coordinate(lat=37.7295, lon=-122.3932),
-            "san_bruno_101": Coordinate(lat=37.6305, lon=-122.4036),
-            "sfo_airport": Coordinate(lat=37.6213, lon=-122.3790),
+            "mg_road": Coordinate(lat=12.9756, lon=77.6066),
+            "indiranagar": Coordinate(lat=12.9784, lon=77.6408),
+            "domlur": Coordinate(lat=12.9610, lon=77.6387),
+            "silk_board": Coordinate(lat=12.9177, lon=77.6238),
+            "bellandur_orr": Coordinate(lat=12.9279, lon=77.6762),
+            "marathahalli": Coordinate(lat=12.9592, lon=77.6974),
+            "kr_puram": Coordinate(lat=13.0012, lon=77.6960),
+            "hebbal": Coordinate(lat=13.0354, lon=77.5971),
+            "whitefield": Coordinate(lat=12.9850, lon=77.7366),
+            "kempegowda_airport": Coordinate(lat=13.1986, lon=77.7066),
         }
         for nid, coord in nodes.items():
             self.graph.add_node(nid, lat=coord.lat, lon=coord.lon)
 
         # (u, v, name, speed_kmh, congestion_mult, one_way, restricted, closed)
         edges = [
-            ("ferry_building", "civic_center", "Market St", 38.0, 1.35, False, False, False),
-            ("ferry_building", "potrero_101", "Embarcadero -> I-80/101", 65.0, 1.20, False, False, False),
-            ("civic_center", "mission_16th", "South Van Ness Ave", 42.0, 1.25, False, False, False),
-            ("civic_center", "alamany_280", "I-280 Northbound/Southbound Connector", 82.0, 1.08, False, False, False),
-            ("potrero_101", "cesar_chavez_101", "US-101 Southbound (Closed Segment)", 85.0, 4.0, True, False, True),
-            ("cesar_chavez_101", "potrero_101", "US-101 Northbound", 85.0, 1.15, True, False, False),
-            ("potrero_101", "bayshore_3rd", "3rd St / Bayshore Blvd", 52.0, 1.25, False, False, False),
-            ("mission_16th", "alamany_280", "San Jose Ave -> I-280", 58.0, 1.15, False, False, False),
-            ("alamany_280", "daly_city_280", "I-280 Junipero Serra", 92.0, 1.05, False, False, False),
-            ("daly_city_280", "san_bruno_101", "I-380 Eastbound Connector", 88.0, 1.06, False, False, False),
-            ("cesar_chavez_101", "bayshore_3rd", "Industrial St Link", 45.0, 1.30, False, False, False),
-            ("bayshore_3rd", "san_bruno_101", "Bayshore Hwy", 62.0, 1.22, False, False, False),
-            ("san_bruno_101", "sfo_airport", "SFO Airport Access", 75.0, 1.08, False, False, False),
+            ("mg_road", "indiranagar", "100 Feet / CMH Road", 36.0, 1.30, False, False, False),
+            ("mg_road", "domlur", "Inner Ring Road Connector", 42.0, 1.25, False, False, False),
+            ("mg_road", "hebbal", "Ballari Road (NH-44)", 62.0, 1.15, False, False, False),
+            ("domlur", "silk_board", "Koramangala Inner Ring Rd", 38.0, 1.35, False, False, False),
+            ("domlur", "marathahalli", "HAL Old Airport Road", 40.0, 1.28, False, False, False),
+            ("silk_board", "bellandur_orr", "ORR Eastbound (Closed Flyover)", 65.0, 4.0, True, False, True),
+            ("bellandur_orr", "silk_board", "ORR Westbound", 58.0, 1.40, True, False, False),
+            ("silk_board", "marathahalli", "HSR-Sarjapur Bypass", 48.0, 1.25, False, False, False),
+            ("bellandur_orr", "marathahalli", "Outer Ring Road", 52.0, 1.30, False, False, False),
+            ("indiranagar", "kr_puram", "Old Madras Road (NH-75)", 54.0, 1.18, False, False, False),
+            ("marathahalli", "whitefield", "ITPL Main Road", 44.0, 1.22, False, False, False),
+            ("kr_puram", "whitefield", "Whitefield Hoodi Corridor", 50.0, 1.15, False, False, False),
+            ("hebbal", "kr_puram", "ORR North Segment", 60.0, 1.15, False, False, False),
+            ("hebbal", "kempegowda_airport", "NH-44 Airport Expressway", 82.0, 1.06, False, False, False),
         ]
 
         for u, v, name, speed_kmh, mult, one_way, restricted, closed in edges:
@@ -57,8 +58,7 @@ class RoadNetworkGraph:
             if not one_way:
                 self._add_road_edge(v, u, name, dist_m, speed_kmh, mult, restricted, closed)
 
-        # Example restricted left turn enforced during path search
-        self.turn_restrictions.add(("potrero_101", "cesar_chavez_101", "bayshore_3rd"))
+        self.turn_restrictions.add(("domlur", "silk_board", "bellandur_orr"))
 
     def _add_road_edge(
         self,
@@ -96,7 +96,6 @@ class RoadNetworkGraph:
 
         blocked_set = set(blocked_edges or [])
 
-        # Build filtered directed view excluding closed/restricted/blocked edges
         active_view = nx.DiGraph()
         for n, data in self.graph.nodes(data=True):
             active_view.add_node(n, **data)
@@ -119,8 +118,7 @@ class RoadNetworkGraph:
             dist = haversine_meters(Coordinate(lat=na["lat"], lon=na["lon"]), Coordinate(lat=nb["lat"], lon=nb["lon"]))
             if preference == RoutePreference.SHORTEST:
                 return dist
-            # Admissible time lower bound assuming max speed 110 km/h
-            return dist / (110.0 / 3.6)
+            return dist / (100.0 / 3.6)
 
         if algorithm == "astar":
             path = nx.astar_path(active_view, origin_node, destination_node, heuristic=heuristic, weight="weight")
@@ -161,9 +159,9 @@ class RoadNetworkGraph:
                 provenance=DataProvenance.DEMO_SIMULATED,
                 is_simulated=True,
                 is_stale=False,
-                label="Demo Graph Network (NetworkX Dijkstra/A*)",
+                label="Demo Indian Road Graph (NetworkX Dijkstra/A*)",
                 last_refreshed_at=datetime.now(timezone.utc),
-                warning="Simulated directed road graph for path optimization demonstration.",
+                warning="Simulated directed Indian urban road graph for path optimization.",
             ),
         )
 

@@ -2,6 +2,13 @@
 
 All notable changes to **RouteIQ** will be documented in this file.
 
+## [0.2.2] - 2026-12-12
+### Changed
+- **India-First Localization:**
+  - Set `DEFAULT_COUNTRY_SET=IN` and `DEFAULT_LANGUAGE=en-GB` in `config.py`, `.env.example`, and `tomtom.py` so TomTom Search prioritizes Indian cities, highways, and landmarks.
+  - Updated default corridor to **MG Road Metro Station, Bengaluru → ITPL Whitefield, Bengaluru** and added Indian presets across **Bengaluru**, **Delhi NCR (CP → Cyber City Gurugram)**, **Mumbai (CSMT → BKC)**, and **Hyderabad (HITEC City → RGIA)**.
+  - Localized `DemoTrafficProvider`, NetworkX road network graph (`graph_router.py`), default traffic bounding boxes, NLP advisory parser (`NH-`, `SH-`, `ORR`, `Marg`, `Flyover`, `Junction`, `Chowk`), and report placeholders for India.
+
 ## [0.2.1] - 2026-12-12
 ### Fixed
 - Replaced deprecated `sectionType=tollRoad` with `sectionType=traffic&sectionType=motorway&sectionType=toll` in `backend/app/providers/tomtom.py` (verified live against TomTom Routing API v1).

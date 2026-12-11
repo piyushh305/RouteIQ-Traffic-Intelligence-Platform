@@ -186,12 +186,26 @@ class TomTomProvider(TrafficProvider):
 
         encoded = quote(clean, safe="")
         url = f"{TOMTOM_BASE}/search/2/search/{encoded}.json"
-        params: dict[str, Any] = {"typeahead": "true", "limit": min(max(limit, 1), 15), "language": "en-US"}
+        params: dict[str, Any] = {
+            "typeahead": "true",
+            "limit": min(max(limit, 1), 15),
+            "language": self._settings.default_language,
+        }
+        if self._settings.default_country_set.strip():
+            params["countrySet"] = self._settings.default_country_set.strip()
         if bias is not None:
             params["lat"] = round(bias.lat, 5)
             params["lon"] = round(bias.lon, 5)
 
-        cache_key = _hash_key("tt_search", {"q": clean.lower(), "limit": limit, "bias": bias.model_dump() if bias else None})
+        cache_key = _hash_key(
+            "tt_search",
+            {
+                "q": clean.lower(),
+                "limit": limit,
+                "country": self._settings.default_country_set,
+                "bias": bias.model_dump() if bias else None,
+            },
+        )
         data, is_stale, iso = await self._request_with_resilience(
             "search", url, params, cache_key, self._settings.cache_ttl_search_seconds
         )

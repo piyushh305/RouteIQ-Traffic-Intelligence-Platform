@@ -37,7 +37,7 @@ def _parse_points(points_str: str) -> list[Coordinate]:
 @router.get("/flow", response_model=TrafficFlowResponse)
 async def get_traffic_flow(
     points: str = Query(
-        default="37.768,-122.405;37.721,-122.438;37.685,-122.401;37.648,-122.392",
+        default="12.9756,77.6066;12.9592,77.6480;12.9569,77.7011;12.9850,77.7366",
         description="Semicolon-separated lat,lon corridor sample points",
     ),
     registry: ProviderRegistry = Depends(get_provider_registry),
@@ -57,10 +57,10 @@ async def get_traffic_flow(
 
 @router.get("/incidents", response_model=TrafficIncidentsResponse)
 async def get_traffic_incidents(
-    min_lon: float = Query(default=-122.52, ge=-180.0, le=180.0),
-    min_lat: float = Query(default=37.60, ge=-90.0, le=90.0),
-    max_lon: float = Query(default=-122.34, ge=-180.0, le=180.0),
-    max_lat: float = Query(default=37.82, ge=-90.0, le=90.0),
+    min_lon: float = Query(default=77.52, ge=-180.0, le=180.0),
+    min_lat: float = Query(default=12.88, ge=-90.0, le=90.0),
+    max_lon: float = Query(default=77.78, ge=-180.0, le=180.0),
+    max_lat: float = Query(default=13.06, ge=-90.0, le=90.0),
     registry: ProviderRegistry = Depends(get_provider_registry),
 ) -> TrafficIncidentsResponse:
     if min_lon >= max_lon or min_lat >= max_lat:
@@ -76,10 +76,10 @@ async def get_traffic_incidents(
 
 @router.get("/anomalies", response_model=TrafficAnomaliesResponse)
 async def get_traffic_anomalies(
-    min_lon: float = Query(default=-122.52, ge=-180.0, le=180.0),
-    min_lat: float = Query(default=37.60, ge=-90.0, le=90.0),
-    max_lon: float = Query(default=-122.34, ge=-180.0, le=180.0),
-    max_lat: float = Query(default=37.82, ge=-90.0, le=90.0),
+    min_lon: float = Query(default=77.52, ge=-180.0, le=180.0),
+    min_lat: float = Query(default=12.88, ge=-90.0, le=90.0),
+    max_lon: float = Query(default=77.78, ge=-180.0, le=180.0),
+    max_lat: float = Query(default=13.06, ge=-90.0, le=90.0),
     registry: ProviderRegistry = Depends(get_provider_registry),
     anomaly_service: AnomalyDetectorService = Depends(get_anomaly_service),
 ) -> TrafficAnomaliesResponse:
@@ -103,10 +103,10 @@ async def get_traffic_anomalies(
 
 @router.get("/status", response_model=TrafficStatusSummary)
 async def get_traffic_status(
-    min_lon: float = Query(default=-122.52, ge=-180.0, le=180.0),
-    min_lat: float = Query(default=37.60, ge=-90.0, le=90.0),
-    max_lon: float = Query(default=-122.34, ge=-180.0, le=180.0),
-    max_lat: float = Query(default=37.82, ge=-90.0, le=90.0),
+    min_lon: float = Query(default=77.52, ge=-180.0, le=180.0),
+    min_lat: float = Query(default=12.88, ge=-90.0, le=90.0),
+    max_lon: float = Query(default=77.78, ge=-180.0, le=180.0),
+    max_lat: float = Query(default=13.06, ge=-90.0, le=90.0),
     registry: ProviderRegistry = Depends(get_provider_registry),
     anomaly_service: AnomalyDetectorService = Depends(get_anomaly_service),
     db: AsyncSession = Depends(get_db_session),

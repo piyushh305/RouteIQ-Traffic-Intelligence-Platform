@@ -18,11 +18,11 @@ def test_end_to_end_rest_and_websocket_flow(monkeypatch):
             assert h.json()["is_demo_mode"] is True
 
             # 2. Search & Geocode
-            s = client.get("/api/v1/search?q=Ferry")
+            s = client.get("/api/v1/search?q=Bengaluru")
             assert s.status_code == 200
             assert len(s.json()["results"]) >= 1
 
-            rg = client.get("/api/v1/reverse-geocode?lat=37.7955&lon=-122.3937")
+            rg = client.get("/api/v1/reverse-geocode?lat=12.9756&lon=77.6066")
             assert rg.status_code == 200
             assert rg.json()["result"] is not None
 
@@ -30,10 +30,10 @@ def test_end_to_end_rest_and_websocket_flow(monkeypatch):
             r = client.post(
                 "/api/v1/routes",
                 json={
-                    "origin": {"lat": 37.7955, "lon": -122.3937},
-                    "destination": {"lat": 37.6213, "lon": -122.3790},
-                    "origin_label": "Ferry Building",
-                    "destination_label": "SFO",
+                    "origin": {"lat": 12.9756, "lon": 77.6066},
+                    "destination": {"lat": 12.9850, "lon": 77.7366},
+                    "origin_label": "MG Road, Bengaluru",
+                    "destination_label": "ITPL Whitefield",
                     "preference": "balanced",
                     "max_alternatives": 3,
                 },

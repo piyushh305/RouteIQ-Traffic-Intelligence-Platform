@@ -27,7 +27,7 @@ interface IncidentDrawerProps {
 }
 
 const SAMPLE_ADVISORY =
-  "Caltrans Advisory: All southbound lanes closed on US-101 at Cesar Chavez St due to emergency utility repair effective 14:30 until 18:00. Expect severe delays.";
+  "Bengaluru Traffic Police Advisory: All lanes closed on Outer Ring Road at Silk Board Junction due to emergency Metro girder work effective 14:30 until 21:00. Expect severe delays.";
 
 export const IncidentDrawer: React.FC<IncidentDrawerProps> = ({
   open,

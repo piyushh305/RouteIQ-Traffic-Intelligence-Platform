@@ -145,7 +145,7 @@ export const ReportIncidentModal: React.FC<ReportIncidentModalProps> = ({
               type="text"
               value={roadName}
               onChange={(e) => setRoadName(e.target.value)}
-              placeholder="e.g., Cesar Chavez St / Market St"
+              placeholder="e.g., Outer Ring Road / Silk Board / NH-48"
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
             />
           </div>

@@ -7,11 +7,13 @@ from app.schemas.ml import ParsedAdvisoryIncident
 from app.schemas.traffic import IncidentCategory, IncidentSeverity
 
 _ROAD_PATTERN = re.compile(
-    r"\b(?:US-?\d+|I-?\d+|SR-?\d+|CA-?\d+|NH-?\d+|SH-?\d+|Route\s+\d+|"
-    r"[A-Z][a-zA-Z0-9\s]{1,28}(?:Expressway|Freeway|Highway|Blvd|Boulevard|Ave|Avenue|Street|St|Road|Rd|Bridge|Tunnel|Ring Road))\b"
+    r"\b(?:NH-?\d+[A-Z]?|SH-?\d+[A-Z]?|ORR|Outer Ring Road|Inner Ring Road|"
+    r"Eastern Express Highway|Western Express Highway|Eastern Freeway|Bandra-Worli Sea Link|"
+    r"US-?\d+|I-?\d+|Route\s+\d+|"
+    r"(?:[A-Z0-9][a-zA-Z0-9\-\.]*\s+){1,4}(?:Expressway|Freeway|Highway|Ring Road|Main Rd|Main Road|Marg|Flyover|Bridge|Tunnel|Blvd|Avenue|Street|Road|Rd))\b"
 )
 _LOCATION_PATTERN = re.compile(
-    r"\b(?:at|near|between|from|exit)\s+([A-Z0-9][A-Za-z0-9\s,&/\-]{2,55}?)(?=[.,;\n]|\buntil\b|\bfrom\b|\bdue\b|$)",
+    r"\b(?:at|near|between|from|exit|towards)\s+([A-Z0-9][A-Za-z0-9\s,&/\-]{2,55}?)(?=[.,;\n]|\buntil\b|\btill\b|\bfrom\b|\bdue\b|$)",
     re.IGNORECASE,
 )
 _TIME_START_PATTERN = re.compile(

@@ -53,12 +53,12 @@ def test_anomaly_detector_labels_suspected_not_confirmed_closure():
 
 def test_nlp_advisory_parser_extracts_closure_fields():
     raw = (
-        "Caltrans Advisory: All lanes closed on US-101 at Cesar Chavez St due to "
-        "emergency utility repair effective 14:30 until 18:00. Expect severe delays."
+        "Bengaluru Traffic Police Advisory: All lanes closed on Outer Ring Road at Silk Board Junction due to "
+        "emergency Metro girder work effective 14:30 until 21:00. Expect severe delays."
     )
-    parsed = parse_traffic_advisory(raw, "Caltrans")
-    assert parsed.road_name == "US-101"
+    parsed = parse_traffic_advisory(raw, "Bengaluru Traffic Police")
+    assert parsed.road_name == "Outer Ring Road"
     assert parsed.incident_type == IncidentCategory.ROAD_CLOSURE
     assert parsed.is_road_closure is True
     assert parsed.start_time_text == "14:30"
-    assert parsed.expected_end_time_text == "18:00"
+    assert parsed.expected_end_time_text == "21:00"

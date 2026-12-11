@@ -129,10 +129,10 @@ def test_reroute_cooldown_prevents_oscillation():
 
 
 def test_custom_networkx_graph_routing_avoids_closed_edge():
-    res = road_network_graph.shortest_path("ferry_building", "sfo_airport", algorithm="astar")
-    assert res.path_nodes[0] == "ferry_building"
-    assert res.path_nodes[-1] == "sfo_airport"
-    # Closed US-101 Southbound edge potrero_101->cesar_chavez_101 must never be traversed
+    res = road_network_graph.shortest_path("silk_board", "whitefield", algorithm="astar")
+    assert res.path_nodes[0] == "silk_board"
+    assert res.path_nodes[-1] == "whitefield"
+    # Closed ORR Eastbound edge silk_board->bellandur_orr must never be traversed
     edge_ids = [e["edge_id"] for e in res.edges_traversed]
-    assert "potrero_101->cesar_chavez_101" not in edge_ids
+    assert "silk_board->bellandur_orr" not in edge_ids
     assert res.total_distance_meters > 0

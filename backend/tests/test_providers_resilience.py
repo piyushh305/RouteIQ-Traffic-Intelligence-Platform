@@ -20,8 +20,9 @@ from app.schemas.traffic import CongestionLevel
 @pytest.mark.asyncio
 async def test_demo_provider_provenance_and_search():
     demo = DemoTrafficProvider()
-    results, meta = await demo.search_locations("Ferry")
+    results, meta = await demo.search_locations("Bengaluru")
     assert len(results) >= 1
+    assert any(r.country == "India" for r in results)
     assert meta.is_simulated is True
     assert meta.provenance == DataProvenance.DEMO_SIMULATED
     assert "Demo Mode" in meta.label

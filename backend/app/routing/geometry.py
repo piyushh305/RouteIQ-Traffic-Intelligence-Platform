@@ -59,7 +59,7 @@ def route_corridor_bbox(points: Iterable[Coordinate], padding_deg: float = 0.03)
     """Compute a padded bounding box covering all supplied coordinates."""
     pts = list(points)
     if not pts:
-        return BoundingBox(min_lon=-122.52, min_lat=37.60, max_lon=-122.35, max_lat=37.82)
+        return BoundingBox(min_lon=77.52, min_lat=12.88, max_lon=77.78, max_lat=13.06)
     lats = [p.lat for p in pts]
     lons = [p.lon for p in pts]
     return BoundingBox(

@@ -21,16 +21,16 @@ import {
   TrafficIncidentItem,
 } from "./types/routeiq";
 
-const DEFAULT_ORIGIN: Coordinate = { lat: 37.7955, lon: -122.3937 };
-const DEFAULT_DEST: Coordinate = { lat: 37.6213, lon: -122.379 };
+const DEFAULT_ORIGIN: Coordinate = { lat: 12.9756, lon: 77.6066 };
+const DEFAULT_DEST: Coordinate = { lat: 12.985, lon: 77.7366 };
 
 export function App() {
   const { dark, toggleTheme } = useTheme();
   const geo = useGeolocation();
 
-  const [originLabel, setOriginLabel] = useState("Ferry Building, San Francisco");
+  const [originLabel, setOriginLabel] = useState("MG Road Metro Station, Bengaluru");
   const [origin, setOrigin] = useState<Coordinate>(DEFAULT_ORIGIN);
-  const [destinationLabel, setDestinationLabel] = useState("San Francisco International Airport (SFO)");
+  const [destinationLabel, setDestinationLabel] = useState("ITPL Whitefield, Bengaluru");
   const [destination, setDestination] = useState<Coordinate>(DEFAULT_DEST);
   const [preference, setPreference] = useState<RoutePreference>("balanced");
   const [avoidTolls, setAvoidTolls] = useState(false);

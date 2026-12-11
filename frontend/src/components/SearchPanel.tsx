@@ -58,13 +58,6 @@ interface SearchPanelProps {
 
 const PRESETS = [
   {
-    name: "SF Ferry → SFO (Closure Detour)",
-    originLabel: "Ferry Building, San Francisco",
-    origin: { lat: 37.7955, lon: -122.3937 },
-    destinationLabel: "San Francisco International Airport (SFO)",
-    destination: { lat: 37.6213, lon: -122.379 },
-  },
-  {
     name: "Bengaluru MG Rd → Whitefield",
     originLabel: "MG Road Metro Station, Bengaluru",
     origin: { lat: 12.9756, lon: 77.6066 },
@@ -72,11 +65,25 @@ const PRESETS = [
     destination: { lat: 12.985, lon: 77.7366 },
   },
   {
-    name: "NYC Times Sq → JFK",
-    originLabel: "Times Square, New York",
-    origin: { lat: 40.758, lon: -73.9855 },
-    destinationLabel: "JFK International Airport, New York",
-    destination: { lat: 40.6413, lon: -73.7781 },
+    name: "Delhi CP → Cyber City Gurugram",
+    originLabel: "Connaught Place, New Delhi",
+    origin: { lat: 28.6315, lon: 77.2167 },
+    destinationLabel: "DLF Cyber City, Gurugram",
+    destination: { lat: 28.495, lon: 77.0895 },
+  },
+  {
+    name: "Mumbai CSMT → BKC",
+    originLabel: "CSMT Railway Terminus, Mumbai",
+    origin: { lat: 18.9398, lon: 72.8355 },
+    destinationLabel: "Bandra-Kurla Complex (BKC), Mumbai",
+    destination: { lat: 19.0653, lon: 72.8673 },
+  },
+  {
+    name: "Hyderabad HITEC → RGIA Airport",
+    originLabel: "HITEC City, Hyderabad",
+    origin: { lat: 17.4504, lon: 78.3812 },
+    destinationLabel: "Rajiv Gandhi Intl Airport (HYD)",
+    destination: { lat: 17.2403, lon: 78.4294 },
   },
 ];
 

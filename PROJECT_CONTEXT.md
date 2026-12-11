@@ -7,7 +7,7 @@
 ## 1. Project Overview
 
 - **Project Name:** RouteIQ — AI-Powered Real-Time Traffic Intelligence and Dynamic Route Optimization System
-- **Objective:** Map-first intelligent navigation platform enabling users to enter source and destination locations, compute traffic-aware routes and alternatives, detect disruptions (closures, accidents, construction, anomalies), rank and explain route recommendations, dynamically reroute around emerging delays, collect moderated crowdsourced incident reports, and predict short-term future congestion (15/30/60 min) using ML.
+- **Objective:** India-first, map-first intelligent navigation platform enabling users to enter source and destination locations (defaulting to Indian metropolitan corridors with `countrySet=IN` search), compute traffic-aware routes and alternatives, detect disruptions (closures, accidents, construction, anomalies), rank and explain route recommendations, dynamically reroute around emerging delays, collect moderated crowdsourced incident reports, and predict short-term future congestion (15/30/60 min) using ML.
 - **Intended Users:** Commuters, fleet/logistics coordinators, and urban mobility operators on desktop and mobile viewports.
 - **Core Provenance Rule:** Explicitly distinguishes `live_verified`, `demo_simulated` (`Demo Mode — Simulated Data`), `cached_stale`, `user_unverified`, `suspected_anomaly` (`Suspected Disruption — Unconfirmed`), and `ml_predicted`. Never presents simulated or stale data as verified live data.
 
