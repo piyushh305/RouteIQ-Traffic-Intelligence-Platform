@@ -274,7 +274,7 @@ class TomTomProvider(TrafficProvider):
         max_alternatives: int = 3,
         avoid_tolls: bool = False,
     ) -> tuple[list[RouteOption], ProvenanceMetadata]:
-        route_type = "shorter" if preference == RoutePreference.SHORTEST else "fastest"
+        route_type = "shortest" if preference == RoutePreference.SHORTEST else "fastest"
         locations = f"{origin.lat:.6f},{origin.lon:.6f}:{destination.lat:.6f},{destination.lon:.6f}"
         url = f"{TOMTOM_BASE}/routing/1/calculateRoute/{locations}/json"
         params: dict[str, Any] = {
