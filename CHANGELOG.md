@@ -2,6 +2,13 @@
 
 All notable changes to **RouteIQ** will be documented in this file.
 
+## [0.2.1] - 2026-12-12
+### Fixed
+- Replaced deprecated `sectionType=tollRoad` with `sectionType=traffic&sectionType=motorway&sectionType=toll` in `backend/app/providers/tomtom.py` (verified live against TomTom Routing API v1).
+- Redacted `key=...` query parameter from exception strings in `backend/app/providers/tomtom.py` so API keys are never exposed in logs or error payloads.
+- Configured `envDir: ".."` in `frontend/vite.config.ts`, added TomTom traffic tile layer overlay in `frontend/src/components/MapView.tsx`, and added geographic coordinate bias to frontend search autocomplete.
+- Isolated `test_end_to_end_rest_and_websocket_flow` in Demo Mode so tests stay deterministic when a live `.env` key is configured.
+
 ## [0.2.0] - 2026-12-12
 ### Added
 - **Backend (`backend/app/`):** Complete FastAPI + SQLAlchemy (async SQLite / PostgreSQL+PostGIS) + Alembic + Hybrid TTL/Redis cache + WebSocket server (`/api/v1/live`).

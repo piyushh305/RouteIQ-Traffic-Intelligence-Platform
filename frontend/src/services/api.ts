@@ -44,10 +44,12 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 export const routeiqApi = {
   getHealth: () => requestJson<HealthResponse>("/api/v1/health"),
 
-  searchLocations: (query: string, limit = 7) =>
-    requestJson<{ query: string; results: LocationSuggestion[]; metadata: ProvenanceMetadata }>(
-      `/api/v1/search?q=${encodeURIComponent(query)}&limit=${limit}`
-    ),
+  searchLocations: (query: string, limit = 7, bias?: Coordinate) => {
+    const biasQs = bias ? `&lat=${bias.lat}&lon=${bias.lon}` : "";
+    return requestJson<{ query: string; results: LocationSuggestion[]; metadata: ProvenanceMetadata }>(
+      `/api/v1/search?q=${encodeURIComponent(query)}&limit=${limit}${biasQs}`
+    );
+  },
 
   reverseGeocode: (pos: Coordinate) =>
     requestJson<{ query: string; result: LocationSuggestion | null; metadata: ProvenanceMetadata }>(

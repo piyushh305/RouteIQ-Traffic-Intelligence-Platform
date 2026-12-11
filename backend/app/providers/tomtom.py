@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import logging
+import re
 import time
 from typing import Any, Optional
 from urllib.parse import quote
@@ -166,12 +167,13 @@ class TomTomProvider(TrafficProvider):
 
             # Fallback to stale permitted cache if available
             stale_val, _, stale_iso = await self._cache.get(cache_key, allow_stale=True)
+            safe_err = re.sub(r"key=[^&\s'\"]+", "key=***", str(last_exc))
             if stale_val is not None:
                 metrics_collector.record_provider_call("tomtom", endpoint_name, 0.0, cache_status="stale")
-                logger.warning("Serving stale TomTom cache for %s due to error: %s", endpoint_name, last_exc)
+                logger.warning("Serving stale TomTom cache for %s due to error: %s", endpoint_name, safe_err)
                 return stale_val, True, stale_iso
 
-            raise ProviderError(f"TomTom {endpoint_name} failed: {last_exc}") from last_exc
+            raise ProviderError(f"TomTom {endpoint_name} failed: {safe_err}") from last_exc
 
         return await self._dedup.run(cache_key, _perform)
 
@@ -260,7 +262,7 @@ class TomTomProvider(TrafficProvider):
             "traffic": "true",
             "routeType": route_type,
             "maxAlternatives": min(max(max_alternatives, 0), 5),
-            "sectionType": "traffic,motorway,tollRoad",
+            "sectionType": ["traffic", "motorway", "toll"],
             "computeTravelTimeFor": "all",
         }
         if avoid_tolls:

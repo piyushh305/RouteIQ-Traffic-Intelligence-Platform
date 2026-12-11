@@ -283,6 +283,33 @@ export const MapView: React.FC<MapViewProps> = ({
         },
       });
     }
+
+    if (TOMTOM_MAP_KEY) {
+      const ttLayerExists = map.getLayer("tomtom-traffic-tiles");
+      if (!ttLayerExists) {
+        map.addSource("tomtom-traffic-src", {
+          type: "raster",
+          tiles: [
+            `https://api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.png?key=${TOMTOM_MAP_KEY}`,
+          ],
+          tileSize: 256,
+        });
+        map.addLayer(
+          {
+            id: "tomtom-traffic-tiles",
+            type: "raster",
+            source: "tomtom-traffic-src",
+            paint: { "raster-opacity": 0.78 },
+          },
+          "routeiq-routes-alt"
+        );
+      }
+      map.setLayoutProperty(
+        "tomtom-traffic-tiles",
+        "visibility",
+        showTrafficLayer ? "visible" : "none"
+      );
+    }
   }, [mapReady, routes, selectedRouteId, flowSegments, showTrafficLayer]);
 
   // Fit bounds when routes change

@@ -83,6 +83,8 @@ const PRESETS = [
 export const SearchPanel: React.FC<SearchPanelProps> = ({
   originLabel,
   destinationLabel,
+  origin,
+  destination,
   preference,
   avoidTolls,
   routes,
@@ -119,7 +121,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
     }
     const timer = setTimeout(async () => {
       try {
-        const res = await routeiqApi.searchLocations(originInput, 5);
+        const res = await routeiqApi.searchLocations(originInput, 5, origin);
         setOriginSuggs(res.results);
       } catch {
         setOriginSuggs([]);
@@ -135,7 +137,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
     }
     const timer = setTimeout(async () => {
       try {
-        const res = await routeiqApi.searchLocations(destInput, 5);
+        const res = await routeiqApi.searchLocations(destInput, 5, destination);
         setDestSuggs(res.results);
       } catch {
         setDestSuggs([]);

@@ -24,16 +24,14 @@
   - **Phase 5 (Data Engineering):** Async SQLAlchemy ORM + SQLite local / PostgreSQL+PostGIS Docker support, Alembic migrations (`backend/alembic/`), Hybrid TTL/Redis cache (`cache.py`), rate limiter & singleflight request deduplicator (`rate_limit.py`), structured JSON logging & API usage metrics (`logging.py`).
   - **Phase 6 (Artificial Intelligence):** Synthetic 30-day urban traffic generator (`ml/datasets/generate_synthetic_traffic.py`), chronological 70/15/15 XGBoost forecasters (15/30/60m) beating persistence baseline (`ml/training/train_models.py`, `backend/app/ml/forecasting.py`), Isolation Forest anomaly detector (`anomaly.py`), NLP advisory parser (`nlp_advisory.py`), Recharts forecast & evaluation modal (`PredictionAnalyticsModal.tsx`).
   - **Phase 7 (Crowdsourcing & UX):** Privacy-rounded crowdsourced reporting with Haversine duplicate detection, TTL expiry, moderation (`services/crowdsource.py`, `ReportIncidentModal.tsx`), collapsible `IncidentDrawer.tsx`, light/dark theme (`useTheme.ts`), desktop & mobile responsive layout.
-  - **Phase 8 (Verification):** Backend `pytest` suite (12/12 passing), frontend `vitest` suite (3/3 passing), `tsc && vite build` passing, live Vite+FastAPI proxy verification passing.
+  - **Phase 8 (Verification):** Backend `pytest` suite (12/12 passing), frontend `vitest` suite (3/3 passing), `tsc && vite build` passing, and **Live TomTom API verification passing** (`Search v2`, `Routing v1`, `Traffic Flow v4`, and `Traffic Incidents v5` all returning HTTP 200 live data with `Live Verified — TomTom Traffic`).
 - **Partially Implemented Features:**
-  - Interactive live Chrome UI click-through via `chrome_devtools` MCP was not executed in this environment because `chrome_devtools` failed to launch (`"npx" is not installed or not on PATH`). Live HTTP/Vite proxy checks verified serving and API responses.
-  - TomTom Live Mode was verified via unit tests with mocked `httpx` responses (including stale-cache fallback) because no `TOMTOM_API_KEY` is configured locally.
+  - Interactive live Chrome UI click-through via `chrome_devtools` MCP was not executed in this environment because `chrome_devtools` failed to launch (`"npx" is not installed or not on PATH`). Live HTTP/Vite proxy checks verified both Demo Mode and Live TomTom Mode responses.
 - **Pending Features / Future Enhancements:**
-  - Live end-to-end QA with a real TomTom API key (`TOMTOM_API_KEY`) and restricted map tile key (`VITE_TOMTOM_MAP_KEY`).
   - Automated OSMnx road-graph ingestion pipeline (requires installing `osmnx`/`geopandas` when full city-scale local graph routing is enabled).
   - Running `chrome_devtools` visual inspection once `npx` is on system PATH.
-- **Known Bugs:** None open in verified unit/integration/build checks.
-- **Current Blockers:** No `TOMTOM_API_KEY` configured in environment; `chrome_devtools` MCP unavailable without `npx` on global PATH.
+- **Known Bugs:** None open in verified unit/integration/build/live checks.
+- **Current Blockers:** `chrome_devtools` MCP unavailable without `npx` on global PATH.
 
 ---
 
