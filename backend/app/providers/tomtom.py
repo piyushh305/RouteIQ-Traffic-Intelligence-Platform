@@ -371,7 +371,7 @@ class TomTomProvider(TrafficProvider):
             routes_out.append(
                 RouteOption(
                     route_id=f"tt-route-{idx + 1}",
-                    name="Primary TomTom Route" if idx == 0 else f"Alternative {idx}",
+                    name="Fastest Route" if idx == 0 else f"Alternative {idx}",
                     distance_meters=dist_m,
                     travel_time_seconds=travel_sec,
                     traffic_delay_seconds=delay_sec,
