@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     tomtom_api_key: str = ""
     default_country_set: str = "IN"
     default_language: str = "en-GB"
-    tomtom_request_timeout_seconds: float = Field(default=8.0, ge=1.0, le=30.0)
+    tomtom_request_timeout_seconds: float = Field(default=15.0, ge=1.0, le=30.0)
     tomtom_max_retries: int = Field(default=2, ge=0, le=5)
     tomtom_rate_limit_per_min: int = Field(default=60, ge=1, le=1000)
 

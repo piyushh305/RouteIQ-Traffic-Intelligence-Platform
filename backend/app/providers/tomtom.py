@@ -120,6 +120,7 @@ class TomTomProvider(TrafficProvider):
         params: dict[str, Any],
         cache_key: str,
         ttl_seconds: int,
+        timeout_seconds: Optional[float] = None,
     ) -> tuple[dict[str, Any], bool, Optional[str]]:
         """Execute cached, deduplicated, rate-limited, retried HTTP GET with stale fallback."""
         cached, is_stale, fetched_iso = await self._cache.get(cache_key, allow_stale=False)
@@ -136,7 +137,10 @@ class TomTomProvider(TrafficProvider):
                 start = time.perf_counter()
                 try:
                     await self._rate_limiter.acquire()
-                    resp = await self._client.get(url, params=query_params)
+                    req_kwargs: dict[str, Any] = {"params": query_params}
+                    if timeout_seconds is not None:
+                        req_kwargs["timeout"] = timeout_seconds
+                    resp = await self._client.get(url, **req_kwargs)
                     latency_ms = (time.perf_counter() - start) * 1000.0
 
                     if resp.status_code == 429:
@@ -285,7 +289,12 @@ class TomTomProvider(TrafficProvider):
 
         cache_key = _hash_key("tt_route", {"loc": locations, "type": route_type, "alt": max_alternatives, "tolls": avoid_tolls})
         data, is_stale, iso = await self._request_with_resilience(
-            "calculateRoute", url, params, cache_key, self._settings.cache_ttl_route_seconds
+            "calculateRoute",
+            url,
+            params,
+            cache_key,
+            self._settings.cache_ttl_route_seconds,
+            timeout_seconds=max(20.0, self._settings.tomtom_request_timeout_seconds),
         )
 
         routes_out: list[RouteOption] = []
@@ -294,13 +303,23 @@ class TomTomProvider(TrafficProvider):
             summary = route.get("summary") or {}
             legs = route.get("legs") or []
             raw_points = legs[0].get("points", []) if legs else []
-            coords = [
+            full_coords = [
                 Coordinate(lat=float(pt["latitude"]), lon=float(pt["longitude"]))
                 for pt in raw_points
                 if "latitude" in pt and "longitude" in pt
             ]
-            if len(coords) < 2:
+            if len(full_coords) < 2:
                 continue
+
+            raw_count = len(full_coords)
+            if raw_count > 1000:
+                step = max(1, raw_count // 800)
+                coords = full_coords[::step]
+                if coords[-1] != full_coords[-1]:
+                    coords.append(full_coords[-1])
+            else:
+                coords = full_coords
+            idx_scale = (len(coords) - 1) / float(max(1, raw_count - 1))
 
             travel_sec = max(1, int(summary.get("travelTimeInSeconds") or 60))
             delay_sec = max(0, int(summary.get("trafficDelayInSeconds") or 0))
@@ -327,8 +346,8 @@ class TomTomProvider(TrafficProvider):
                     cong = CongestionLevel.CLEAR
                 sections.append(
                     RouteSectionTraffic(
-                        start_point_index=int(sec.get("startPointIndex") or 0),
-                        end_point_index=int(sec.get("endPointIndex") or max(0, len(coords) - 1)),
+                        start_point_index=round(int(sec.get("startPointIndex") or 0) * idx_scale),
+                        end_point_index=round(int(sec.get("endPointIndex") or max(0, raw_count - 1)) * idx_scale),
                         congestion_level=cong,
                         delay_seconds=sec_delay,
                         speed_kmh=sec.get("effectiveSpeedInKmh"),
