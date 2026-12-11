@@ -18,6 +18,7 @@ import {
   TrafficIncidentItem,
 } from "../types/routeiq";
 import { CONGESTION_META } from "../utils/formatters";
+import { GoogleMapView } from "./GoogleMapView";
 
 interface MapViewProps {
   dark: boolean;
@@ -38,7 +39,11 @@ interface MapViewProps {
   onRecenter: () => void;
 }
 
-const TOMTOM_MAP_KEY = import.meta.env.VITE_TOMTOM_MAP_KEY || "";
+const RAW_TOMTOM_KEY = import.meta.env.VITE_TOMTOM_MAP_KEY || "";
+const GOOGLE_MAPS_KEY =
+  import.meta.env.VITE_GOOGLE_MAPS_API_KEY ||
+  (RAW_TOMTOM_KEY.startsWith("AIza") ? RAW_TOMTOM_KEY : "");
+const TOMTOM_MAP_KEY = RAW_TOMTOM_KEY.startsWith("AIza") ? "" : RAW_TOMTOM_KEY;
 
 function buildMapStyle(dark: boolean): maplibregl.StyleSpecification {
   const tileUrl = TOMTOM_MAP_KEY
@@ -69,7 +74,14 @@ function buildMapStyle(dark: boolean): maplibregl.StyleSpecification {
   };
 }
 
-export const MapView: React.FC<MapViewProps> = ({
+export const MapView: React.FC<MapViewProps> = (props) => {
+  if (GOOGLE_MAPS_KEY) {
+    return <GoogleMapView apiKey={GOOGLE_MAPS_KEY} {...props} />;
+  }
+  return <MapLibreMapView {...props} />;
+};
+
+const MapLibreMapView: React.FC<MapViewProps> = ({
   dark,
   origin,
   destination,

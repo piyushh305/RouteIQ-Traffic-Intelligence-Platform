@@ -2,6 +2,11 @@
 
 All notable changes to **RouteIQ** will be documented in this file.
 
+## [0.2.3] - 2026-12-12
+### Added
+- **Google Maps Platform Frontend Support:** Installed `@vis.gl/react-google-maps` and added `frontend/src/components/GoogleMapView.tsx` with `google.maps.TrafficLayer`, route polylines, closure dashed lines, custom SVG incident/anomaly/report markers, InfoWindows, dark/light styling, and India region bias.
+- Automatically routes Google Maps keys (`VITE_GOOGLE_MAPS_API_KEY`, or `AIza...` keys placed in `VITE_TOMTOM_MAP_KEY`) to `GoogleMapView` so TomTom tile endpoints are never called with a Google Maps key.
+
 ## [0.2.2] - 2026-12-12
 ### Changed
 - **India-First Localization:**

@@ -69,7 +69,7 @@ React + TypeScript + Vite + Tailwind + MapLibre GL JS + Recharts Frontend
 - **Local Verified Runtime:** macOS Darwin (arm64), Python 3.14.3 (`backend/.venv`), Node.js v22.14.0 (`~/.local/node/bin`), npm 10.9.2, Git.
 - **Backend:** FastAPI 0.167.0, Uvicorn 0.56.0, Pydantic 2.14.4, pydantic-settings 2.16.4, HTTPX 0.29.0, SQLAlchemy 2.1.10 (`aiosqlite` + `greenlet`), Alembic 1.20.1, Redis 8.2.0, WebSockets 17.4, Pytest 9.2.0.
 - **AI/ML & Geospatial:** NumPy 2.5.5, Pandas 3.1.2, Scikit-learn 1.10.0, XGBoost 3.4.1, NetworkX 3.7, Shapely 2.2.0, Joblib 1.6.0.
-- **Frontend:** React 18.3, TypeScript 5.6.3, Vite 5.4.21, Tailwind CSS 3.4.15, MapLibre GL JS 4.7.1, Recharts 2.15.x, Lucide React 0.468.x, Vitest 2.1.9, Testing Library.
+- **Frontend:** React 18.3, TypeScript 5.6.3, Vite 5.4.21, Tailwind CSS 3.4.15, MapLibre GL JS 4.7.1, `@vis.gl/react-google-maps` (Google Maps JS API), Recharts 2.15.x, Lucide React 0.468.x, Vitest 2.1.9, Testing Library.
 
 ---
 
