@@ -28,7 +28,12 @@ from app.schemas.common import (
     DataProvenance,
     ProvenanceMetadata,
 )
-from app.schemas.routing import RouteOption, RoutePreference, RouteSectionTraffic
+from app.schemas.routing import (
+    RouteInstruction,
+    RouteOption,
+    RoutePreference,
+    RouteSectionTraffic,
+)
 from app.schemas.search import LocationSuggestion
 from app.schemas.traffic import (
     CongestionLevel,
@@ -283,11 +288,13 @@ class TomTomProvider(TrafficProvider):
             "maxAlternatives": min(max(max_alternatives, 0), 5),
             "sectionType": ["traffic", "motorway", "toll"],
             "computeTravelTimeFor": "all",
+            "instructionsType": "text",
+            "language": self._settings.default_language,
         }
         if avoid_tolls:
             params["avoid"] = "tollRoads"
 
-        cache_key = _hash_key("tt_route", {"loc": locations, "type": route_type, "alt": max_alternatives, "tolls": avoid_tolls})
+        cache_key = _hash_key("tt_route", {"loc": locations, "type": route_type, "alt": max_alternatives, "tolls": avoid_tolls, "instr": True})
         data, is_stale, iso = await self._request_with_resilience(
             "calculateRoute",
             url,
@@ -368,6 +375,25 @@ class TomTomProvider(TrafficProvider):
             else:
                 overall_cong = CongestionLevel.CLEAR
 
+            raw_instructions = ((route.get("guidance") or {}).get("instructions")) or []
+            instructions: list[RouteInstruction] = []
+            for inst_idx, inst in enumerate(raw_instructions):
+                pt = inst.get("point") or {}
+                if "latitude" not in pt or "longitude" not in pt:
+                    continue
+                msg = str(inst.get("message") or inst.get("street") or "Continue straight")
+                instructions.append(
+                    RouteInstruction(
+                        index=inst_idx,
+                        maneuver=str(inst.get("maneuver") or "STRAIGHT"),
+                        message=msg,
+                        street=inst.get("street"),
+                        route_offset_meters=max(0, int(inst.get("routeOffsetInMeters") or 0)),
+                        travel_time_seconds=max(0, int(inst.get("travelTimeInSeconds") or 0)),
+                        point=Coordinate(lat=float(pt["latitude"]), lon=float(pt["longitude"])),
+                    )
+                )
+
             routes_out.append(
                 RouteOption(
                     route_id=f"tt-route-{idx + 1}",
@@ -382,6 +408,7 @@ class TomTomProvider(TrafficProvider):
                     recommendation_reason="TomTom traffic-aware route",
                     coordinates=coords,
                     traffic_sections=sections,
+                    instructions=instructions,
                     has_confirmed_closure=any(s.is_closure for s in sections),
                 )
             )

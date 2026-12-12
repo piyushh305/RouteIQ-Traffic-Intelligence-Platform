@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { IncidentDrawer } from "./components/IncidentDrawer";
 import { MapView } from "./components/MapView";
+import { NavigationOverlay } from "./components/NavigationOverlay";
 import { AppNotification, NotificationToast } from "./components/NotificationToast";
 import { PredictionAnalyticsModal } from "./components/PredictionAnalyticsModal";
 import { ReportIncidentModal } from "./components/ReportIncidentModal";
@@ -10,6 +11,7 @@ import { useGeolocation } from "./hooks/useGeolocation";
 import { useRouteLive } from "./hooks/useRouteLive";
 import { useTheme } from "./hooks/useTheme";
 import { routeiqApi } from "./services/api";
+import { bearingDegrees, haversineMeters } from "./utils/formatters";
 import {
   AnomalyAlert,
   Coordinate,
@@ -53,6 +55,20 @@ export function App() {
   const [reportCoord, setReportCoord] = useState<Coordinate>(DEFAULT_ORIGIN);
   const [notification, setNotification] = useState<AppNotification | null>(null);
   const [lastRerouteAt, setLastRerouteAt] = useState<string | null>(null);
+
+  // Turn-by-turn navigation state
+  const [navigationActive, setNavigationActive] = useState(false);
+  const [navStepIndex, setNavStepIndex] = useState(0);
+  const navCoordIndexRef = useRef(0);
+  const [navPosition, setNavPosition] = useState<Coordinate | null>(null);
+  const [navHeading, setNavHeading] = useState(0);
+  const [simulatingDrive, setSimulatingDrive] = useState(false);
+  const [followCamera, setFollowCamera] = useState(true);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [navSpeedKmh, setNavSpeedKmh] = useState<number | null>(null);
+  const [gpsTracking, setGpsTracking] = useState(false);
+  const watchIdRef = useRef<number | null>(null);
+  const lastSpokenStepRef = useRef<number>(-1);
 
   const fetchAllCorridorData = useCallback(
     async (
@@ -231,6 +247,158 @@ export function App() {
       )
     : 46;
 
+  const speakInstruction = useCallback(
+    (text: string) => {
+      if (!voiceEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "en-IN";
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch {
+        // ignore speech synthesis failures
+      }
+    },
+    [voiceEnabled]
+  );
+
+  const stopNavigation = useCallback(() => {
+    setNavigationActive(false);
+    setSimulatingDrive(false);
+    setGpsTracking(false);
+    setNavSpeedKmh(null);
+    lastSpokenStepRef.current = -1;
+    if (watchIdRef.current !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
+
+  const startNavigation = useCallback(
+    (routeId: string) => {
+      const target = routes.find((r) => r.route_id === routeId);
+      if (!target || target.coordinates.length === 0) return;
+      setSelectedRouteId(routeId);
+      setNavigationActive(true);
+      setSimulatingDrive(false);
+      setFollowCamera(true);
+      setNavStepIndex(0);
+      navCoordIndexRef.current = 0;
+      const startPt = target.coordinates[0];
+      const nextPt = target.coordinates[1] || startPt;
+      setNavPosition(startPt);
+      setNavHeading(bearingDegrees(startPt, nextPt));
+      lastSpokenStepRef.current = 0;
+
+      const firstMsg = target.instructions?.[0]?.message || `Starting navigation on ${target.name}`;
+      speakInstruction(firstMsg);
+
+      if (navigator.geolocation) {
+        if (watchIdRef.current !== null) {
+          navigator.geolocation.clearWatch(watchIdRef.current);
+        }
+        watchIdRef.current = navigator.geolocation.watchPosition(
+          (pos) => {
+            setGpsTracking(true);
+            setSimulatingDrive(false);
+            const nextCoord: Coordinate = {
+              lat: Number(pos.coords.latitude.toFixed(6)),
+              lon: Number(pos.coords.longitude.toFixed(6)),
+            };
+            setNavPosition((prev) => {
+              if (prev) setNavHeading(pos.coords.heading ?? bearingDegrees(prev, nextCoord));
+              return nextCoord;
+            });
+            setNavSpeedKmh(
+              pos.coords.speed !== null && pos.coords.speed >= 0
+                ? Number((pos.coords.speed * 3.6).toFixed(0))
+                : null
+            );
+          },
+          () => {
+            setGpsTracking(false);
+          },
+          { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+        );
+      }
+    },
+    [routes, speakInstruction]
+  );
+
+  // Advance preview drive simulation smoothly along selected route coordinates
+  useEffect(() => {
+    if (!navigationActive || !simulatingDrive || !selectedRoute) return;
+    const coords = selectedRoute.coordinates;
+    if (coords.length < 2) return;
+
+    const timer = window.setInterval(() => {
+      const prevIdx = navCoordIndexRef.current;
+      const stepStride = Math.max(1, Math.floor(coords.length / 80));
+      const nextIdx = prevIdx + stepStride;
+      if (nextIdx >= coords.length - 1) {
+        navCoordIndexRef.current = coords.length - 1;
+        setSimulatingDrive(false);
+        setNavPosition(coords[coords.length - 1]);
+        if (selectedRoute.instructions && selectedRoute.instructions.length > 0) {
+          const lastStep = selectedRoute.instructions.length - 1;
+          setNavStepIndex(lastStep);
+          if (lastSpokenStepRef.current !== lastStep) {
+            lastSpokenStepRef.current = lastStep;
+            speakInstruction(selectedRoute.instructions[lastStep].message);
+          }
+        }
+        return;
+      }
+      const curPt = coords[prevIdx];
+      const nextPt = coords[nextIdx];
+      navCoordIndexRef.current = nextIdx;
+      setNavPosition(nextPt);
+      setNavHeading(bearingDegrees(curPt, nextPt));
+      setNavSpeedKmh(44);
+    }, 600);
+
+    return () => window.clearInterval(timer);
+  }, [navigationActive, simulatingDrive, selectedRoute, speakInstruction]);
+
+  // Update active turn step based on closest upcoming instruction along route
+  useEffect(() => {
+    if (!navigationActive || !navPosition || !selectedRoute?.instructions?.length) return;
+    const insts = selectedRoute.instructions;
+    const curStep = insts[navStepIndex];
+    const nextStep = insts[navStepIndex + 1];
+    if (nextStep && haversineMeters(navPosition, nextStep.point) < 90) {
+      const nextIdx = navStepIndex + 1;
+      setNavStepIndex(nextIdx);
+      if (lastSpokenStepRef.current !== nextIdx) {
+        lastSpokenStepRef.current = nextIdx;
+        speakInstruction(nextStep.message);
+      }
+    } else if (curStep && navStepIndex === 0 && haversineMeters(navPosition, curStep.point) > 120 && nextStep) {
+      setNavStepIndex(1);
+      if (lastSpokenStepRef.current !== 1) {
+        lastSpokenStepRef.current = 1;
+        speakInstruction(nextStep.message);
+      }
+    }
+  }, [navigationActive, navPosition, selectedRoute, navStepIndex, speakInstruction]);
+
+  // Cleanup geolocation watch on unmount
+  useEffect(() => {
+    return () => {
+      if (watchIdRef.current !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
+    };
+  }, []);
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <TopBar
@@ -252,64 +420,69 @@ export function App() {
       />
 
       <main className="relative flex flex-1 flex-col-reverse overflow-hidden md:flex-row">
-        <SearchPanel
-          originLabel={originLabel}
-          destinationLabel={destinationLabel}
-          origin={origin}
-          destination={destination}
-          preference={preference}
-          avoidTolls={avoidTolls}
-          routes={routes}
-          selectedRouteId={selectedRouteId}
-          loading={loading}
-          error={error}
-          geoLoading={geo.loading}
-          geoError={geo.error}
-          onChangeOrigin={(lbl, coord) => {
-            setOriginLabel(lbl);
-            setOrigin(coord);
-          }}
-          onChangeDestination={(lbl, coord) => {
-            setDestinationLabel(lbl);
-            setDestination(coord);
-          }}
-          onSwap={() => {
-            setOrigin(destination);
-            setDestination(origin);
-            setOriginLabel(destinationLabel);
-            setDestinationLabel(originLabel);
-            fetchAllCorridorData(destination, destinationLabel, origin, originLabel, preference, avoidTolls);
-          }}
-          onUseCurrentLocation={handleUseCurrentLocation}
-          onChangePreference={(pref) => {
-            setPreference(pref);
-            fetchAllCorridorData(origin, originLabel, destination, destinationLabel, pref, avoidTolls);
-          }}
-          onToggleAvoidTolls={() => {
-            const next = !avoidTolls;
-            setAvoidTolls(next);
-            fetchAllCorridorData(origin, originLabel, destination, destinationLabel, preference, next);
-          }}
-          onCalculateRoutes={() =>
-            fetchAllCorridorData(origin, originLabel, destination, destinationLabel, preference, avoidTolls)
-          }
-          onSelectRoute={(id) => setSelectedRouteId(id)}
-          onCheckReroute={handleCheckReroute}
-          onApplyPreset={(preset) => {
-            setOriginLabel(preset.originLabel);
-            setOrigin(preset.origin);
-            setDestinationLabel(preset.destinationLabel);
-            setDestination(preset.destination);
-            fetchAllCorridorData(
-              preset.origin,
-              preset.originLabel,
-              preset.destination,
-              preset.destinationLabel,
-              preference,
-              avoidTolls
-            );
-          }}
-        />
+        {!navigationActive && (
+          <SearchPanel
+            originLabel={originLabel}
+            destinationLabel={destinationLabel}
+            origin={origin}
+            destination={destination}
+            preference={preference}
+            avoidTolls={avoidTolls}
+            routes={routes}
+            selectedRouteId={selectedRouteId}
+            loading={loading}
+            error={error}
+            geoLoading={geo.loading}
+            geoError={geo.error}
+            onChangeOrigin={(lbl, coord) => {
+              setOriginLabel(lbl);
+              setOrigin(coord);
+              fetchAllCorridorData(coord, lbl, destination, destinationLabel, preference, avoidTolls);
+            }}
+            onChangeDestination={(lbl, coord) => {
+              setDestinationLabel(lbl);
+              setDestination(coord);
+              fetchAllCorridorData(origin, originLabel, coord, lbl, preference, avoidTolls);
+            }}
+            onSwap={() => {
+              setOrigin(destination);
+              setDestination(origin);
+              setOriginLabel(destinationLabel);
+              setDestinationLabel(originLabel);
+              fetchAllCorridorData(destination, destinationLabel, origin, originLabel, preference, avoidTolls);
+            }}
+            onUseCurrentLocation={handleUseCurrentLocation}
+            onChangePreference={(pref) => {
+              setPreference(pref);
+              fetchAllCorridorData(origin, originLabel, destination, destinationLabel, pref, avoidTolls);
+            }}
+            onToggleAvoidTolls={() => {
+              const next = !avoidTolls;
+              setAvoidTolls(next);
+              fetchAllCorridorData(origin, originLabel, destination, destinationLabel, preference, next);
+            }}
+            onCalculateRoutes={() =>
+              fetchAllCorridorData(origin, originLabel, destination, destinationLabel, preference, avoidTolls)
+            }
+            onSelectRoute={(id) => setSelectedRouteId(id)}
+            onStartNavigation={startNavigation}
+            onCheckReroute={handleCheckReroute}
+            onApplyPreset={(preset) => {
+              setOriginLabel(preset.originLabel);
+              setOrigin(preset.origin);
+              setDestinationLabel(preset.destinationLabel);
+              setDestination(preset.destination);
+              fetchAllCorridorData(
+                preset.origin,
+                preset.originLabel,
+                preset.destination,
+                preset.destinationLabel,
+                preference,
+                avoidTolls
+              );
+            }}
+          />
+        )}
 
         <div className="relative flex-1 overflow-hidden">
           <MapView
@@ -325,6 +498,10 @@ export function App() {
             userReports={userReports}
             showTrafficLayer={showTrafficLayer}
             pickReportMode={pickReportMode}
+            navigationActive={navigationActive}
+            navPosition={navPosition}
+            navHeading={navHeading}
+            followNavCamera={followCamera}
             onToggleTrafficLayer={() => setShowTrafficLayer((v) => !v)}
             onSelectRoute={(id) => setSelectedRouteId(id)}
             onMapClickForReport={(coord) => {
@@ -332,8 +509,47 @@ export function App() {
               setReportCoord(coord);
               setReportOpen(true);
             }}
-            onRecenter={() => {}}
+            onRecenter={() => setFollowCamera(true)}
           />
+
+          {navigationActive && selectedRoute && navPosition && (
+            <NavigationOverlay
+              route={selectedRoute}
+              currentPosition={navPosition}
+              currentStepIndex={navStepIndex}
+              simulating={simulatingDrive}
+              voiceEnabled={voiceEnabled}
+              followCamera={followCamera}
+              speedKmh={navSpeedKmh}
+              gpsTracking={gpsTracking}
+              onToggleSimulating={() => {
+                if (watchIdRef.current !== null && navigator.geolocation) {
+                  navigator.geolocation.clearWatch(watchIdRef.current);
+                  watchIdRef.current = null;
+                }
+                setGpsTracking(false);
+                setFollowCamera(true);
+                setSimulatingDrive((v) => !v);
+              }}
+              onToggleVoice={() => setVoiceEnabled((v) => !v)}
+              onRecenterFollow={() => setFollowCamera(true)}
+              onJumpToStep={(idx) => {
+                const targetInst = selectedRoute.instructions?.[idx];
+                setNavStepIndex(idx);
+                if (targetInst) {
+                  setNavPosition(targetInst.point);
+                  setFollowCamera(true);
+                  const nearCoordIdx = selectedRoute.coordinates.findIndex(
+                    (c) => haversineMeters(c, targetInst.point) < 120
+                  );
+                  if (nearCoordIdx >= 0) {
+                    navCoordIndexRef.current = nearCoordIdx;
+                  }
+                }
+              }}
+              onExit={stopNavigation}
+            />
+          )}
 
           <NotificationToast
             notification={notification}

@@ -1,0 +1,16 @@
+.env
+.env.local
+.env.*.local
+.venv
+backend/.venv
+node_modules
+frontend/node_modules
+frontend/dist
+backend/*.db
+*.db
+ml/datasets/*.csv
+ml/models/*.joblib
+ml/models/*.json
+backend/tests
+__pycache__
+.pytest_cache

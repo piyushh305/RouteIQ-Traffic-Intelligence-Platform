@@ -1,6 +1,7 @@
 """Application configuration for RouteIQ loaded from environment variables."""
 
 from functools import lru_cache
+import os
 from typing import Literal
 
 from pydantic import Field
@@ -68,6 +69,13 @@ class Settings(BaseSettings):
     @property
     def is_demo_mode(self) -> bool:
         return self.active_provider_mode == "demo"
+
+    @property
+    def effective_database_url(self) -> str:
+        # Vercel Functions have a read-only filesystem outside /tmp
+        if os.getenv("VERCEL") and self.database_url.startswith("sqlite+aiosqlite:///./"):
+            return "sqlite+aiosqlite:////tmp/routeiq.db"
+        return self.database_url
 
 
 @lru_cache

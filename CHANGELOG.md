@@ -2,6 +2,18 @@
 
 All notable changes to **RouteIQ** will be documented in this file.
 
+## [0.2.6] - 2026-12-12
+### Added
+- **Auto Route Display on Search:** Selecting an autocomplete result or pressing Enter in Origin/Destination search (`SearchPanel.tsx` + `App.tsx`) now automatically computes routes and fits the map viewport.
+- **Google Maps-Style Turn-by-Turn Navigation:**
+  - Added `RouteInstruction` schema (`backend/app/schemas/routing.py`) and turn-by-turn instruction parsing in `TomTomProvider` (`instructionsType=text`) and `DemoTrafficProvider`.
+  - Added `NavigationOverlay.tsx` with top emerald turn banner, maneuver icons, live distance countdown, "Then..." next-step strip, expandable steps drawer, optional voice guidance (`SpeechSynthesis`), live GPS `watchPosition` tracking, **Simulate Drive** preview mode, directional vehicle puck on both Google Maps & MapLibre, live ETA/speed bottom bar, and Exit control.
+
+## [0.2.5] - 2026-12-12
+### Added
+- **Vercel Services Deployment Config (`vercel.json`):** Configured unified `frontend` (Vite) and `backend` (FastAPI `app/main.py`) deployment under Vercel Services (Beta), with SPA deep-link rewrite and `/api/(.*)` / `/docs` routing.
+- Added `/tmp/routeiq.db` SQLite fallback when running on Vercel's read-only filesystem (`config.py`, `session.py`) and inline ML feature fallback (`forecasting.py`) for isolated backend service bundles.
+
 ## [0.2.4] - 2026-12-12
 ### Fixed
 - Automatically clamped oversized bounding boxes (`> 8,000 km^2`) in `TomTomProvider.get_traffic_incidents` and split long inter-city route corridors into up to 3 checkpoint bounding boxes (`corridor_incident_bboxes`) so TomTom Incident Details v5 never rejects wide inter-city routes with HTTP 400 (`10,000 km^2` cap).

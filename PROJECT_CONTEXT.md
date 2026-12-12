@@ -126,6 +126,7 @@ React + TypeScript + Vite + Tailwind + MapLibre GL JS + Recharts Frontend
    - 15m: XGB MAE `4.087` vs Persistence `4.756` | RMSE `6.003` vs `7.094` (beats baseline)
    - 30m: XGB MAE `4.879` vs Persistence `6.506` | RMSE `7.100` vs `9.429` (beats baseline)
    - 60m: XGB MAE `5.151` vs Persistence `8.753` | RMSE `7.446` vs `12.097` (beats baseline)
+4. **Vercel Services Deployment (`vercel.json`):** Configured unified `frontend` (Vite) and `backend` (FastAPI `app/main.py` on Fluid Compute) under Vercel Services (Beta), with `/tmp/routeiq.db` SQLite fallback on Vercel (`VERCEL=1`) and inline ML feature fallback in `forecasting.py`.
 
 ---
 
@@ -143,15 +144,12 @@ React + TypeScript + Vite + Tailwind + MapLibre GL JS + Recharts Frontend
 
 ## 10. Current Testing Status
 
-- **Backend (`backend/.venv/bin/pytest -v`):** **12 passed, 0 failed** (after final edit).
-  - `test_api_and_crowdsourcing.py`: REST + SQLite crowdsourced report + duplicate merge + moderation + WebSocket `/api/v1/live`.
-  - `test_ml_and_nlp.py`: ML baseline gate + 3 horizons + Isolation Forest suspected anomaly + NLP advisory parser.
-  - `test_providers_resilience.py`: Demo provenance, congestion edge cases, rate limiter, TomTom mocked stale-cache fallback, offline error handling.
-  - `test_routing_and_reroute.py`: Confirmed closure exclusion, 250m off-corridor filtering, reroute cooldown, NetworkX A* graph routing.
-- **Frontend (`npm test`):** **3 passed, 0 failed** (Vitest + Testing Library component/formatter tests).
-- **Frontend Build (`npm run build`):** `tsc && vite build` **succeeded (0 errors)**, built `dist/` in 2.70s.
-- **Live Server Proxy Check:** Verified live Vite (`127.0.0.1:5173`) proxying `/api/v1/health` and `POST /api/v1/routes` to Uvicorn (`127.0.0.1:8000`), confirming 4 routes returned with `US-101 / Central Expressway (Direct)` marked `Blocked — Confirmed Road Closure` and `I-280 / Parallel Bypass Corridor` recommended.
-- **Untested / Blocked:** Visual Chrome DevTools E2E browser click-through was blocked because `chrome_devtools` MCP requires `npx` on system PATH. Live TomTom API calls require user-supplied `TOMTOM_API_KEY`.
+- **Pending Re-Verification (Post-Move Edits):** Added `vercel.json` / Vercel Services compatibility (`0.2.5`) and Google Maps-style turn-by-turn navigation + auto route display on search (`0.2.6`) directly inside `/Users/piyushyadav/Desktop/rerouter/`. Because the session's shell CWD `/Users/piyushyadav/rerouter` no longer existed after moving the folder to Desktop, `pytest`, `npm test`, and `npm run build` have **not** been re-executed yet after the `0.2.6` navigation edits.
+- **Last Executed Baseline (prior to Desktop move & `0.2.5`/`0.2.6` edits):**
+  - Backend `pytest`: `13 passed, 0 failed` (commit `e7d096a`).
+  - Frontend `vitest`: `3 passed, 0 failed`, `tsc && vite build` succeeded.
+  - Live TomTom India verification passed across Bengaluru, Delhi NCR, Mumbai, and Jodhpur → New Delhi (`shortest`).
+  - Live Vercel Services deploy (`dpl_3KJSae3hvGbV1PZkczLHT58FePed`) reached `READY` (`https://rerouter-nine.vercel.app`).
 
 ---
 
@@ -174,8 +172,8 @@ React + TypeScript + Vite + Tailwind + MapLibre GL JS + Recharts Frontend
 
 ## 13. Session Handover
 
-- **Last Updated:** 2026-12-12T00:32:00+05:30
-- **Last Completed Task:** Completed full MVP + AI/ML + Crowdsourcing implementation, ran all backend (`12/12`) and frontend (`3/3` + `tsc && vite build`) tests, verified live Vite-to-FastAPI proxy, and updated project documentation.
-- **Files Created or Modified:** Full `backend/`, `frontend/`, `ml/`, `docs/ARCHITECTURE.md`, `scripts/dev.sh`, `docker-compose.yml`, `README.md`, `CHANGELOG.md`, `PROJECT_CONTEXT.md`, `AGENTS.md`, `.env.example`, `.gitignore`.
-- **Last Verified Working State:** All backend tests (12/12), frontend tests (3/3), `tsc && vite build`, ML training (`beats_baseline=true` across 15/30/60m), and live Vite+Uvicorn proxy check pass cleanly.
-- **Instructions for Resuming Development:** Read `PROJECT_CONTEXT.md`, check `git status` and `git log`, start dev servers with `./scripts/dev.sh` (ensure `~/.local/node/bin` is in `PATH`), and continue from Section 12.
+- **Last Updated:** 2026-12-12T09:20:00+05:30
+- **Last Completed Task:** Implemented auto route display on search (`SearchPanel.tsx`, `App.tsx`) and Google Maps-style turn-by-turn navigation (`RouteInstruction` backend schema + TomTom `instructionsType=text` + Demo instructions + `NavigationOverlay.tsx` + vehicle arrow markers/camera follow in `GoogleMapView.tsx` and `MapView.tsx`).
+- **Files Created or Modified (Uncommitted in `~/Desktop/rerouter`):** `vercel.json`, `.vercelignore`, `backend/app/core/config.py`, `backend/app/database/session.py`, `backend/app/ml/forecasting.py`, `backend/app/schemas/routing.py`, `backend/app/providers/tomtom.py`, `backend/app/providers/demo.py`, `frontend/src/types/routeiq.ts`, `frontend/src/utils/formatters.ts`, `frontend/src/components/NavigationOverlay.tsx`, `frontend/src/components/SearchPanel.tsx`, `frontend/src/components/GoogleMapView.tsx`, `frontend/src/components/MapView.tsx`, `frontend/src/App.tsx`, `frontend/src/__tests__/components.test.tsx`, `CHANGELOG.md`, `PROJECT_CONTEXT.md`.
+- **Last Verified Working State:** Live Vercel deployment `dpl_3KJSae3hvGbV1PZkczLHT58FePed` at `https://rerouter-nine.vercel.app` (prior to `0.2.6` navigation edits).
+- **Instructions for Resuming Development:** Open `/Users/piyushyadav/Desktop/rerouter` as workspace, run `pytest` and `npm test && npm run build`, then commit and push to trigger Vercel Git auto-deploy.

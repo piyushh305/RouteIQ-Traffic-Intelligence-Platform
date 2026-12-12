@@ -8,6 +8,7 @@ import {
   Clock,
   LocateFixed,
   MapPin,
+  Navigation,
   Route as RouteIcon,
   ShieldBan,
   Sparkles,
@@ -47,6 +48,7 @@ interface SearchPanelProps {
   onToggleAvoidTolls: () => void;
   onCalculateRoutes: () => void;
   onSelectRoute: (routeId: string) => void;
+  onStartNavigation?: (routeId: string) => void;
   onCheckReroute: () => void;
   onApplyPreset: (preset: {
     originLabel: string;
@@ -108,6 +110,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   onToggleAvoidTolls,
   onCalculateRoutes,
   onSelectRoute,
+  onStartNavigation,
   onCheckReroute,
   onApplyPreset,
 }) => {
@@ -186,6 +189,24 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                   value={originInput}
                   onFocus={() => setActiveField("origin")}
                   onChange={(e) => setOriginInput(e.target.value)}
+                  onKeyDown={async (e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    let pick = originSuggs[0];
+                    if (!pick && originInput.trim().length >= 2) {
+                      try {
+                        const res = await routeiqApi.searchLocations(originInput.trim(), 1, origin);
+                        pick = res.results[0];
+                      } catch {
+                        // ignore
+                      }
+                    }
+                    if (pick?.position) {
+                      onChangeOrigin(pick.name, pick.position);
+                      setOriginInput(pick.name);
+                      setActiveField(null);
+                    }
+                  }}
                   placeholder="Enter starting location..."
                   className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
@@ -243,6 +264,24 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 value={destInput}
                 onFocus={() => setActiveField("dest")}
                 onChange={(e) => setDestInput(e.target.value)}
+                onKeyDown={async (e) => {
+                  if (e.key !== "Enter") return;
+                  e.preventDefault();
+                  let pick = destSuggs[0];
+                  if (!pick && destInput.trim().length >= 2) {
+                    try {
+                      const res = await routeiqApi.searchLocations(destInput.trim(), 1, destination);
+                      pick = res.results[0];
+                    } catch {
+                      // ignore
+                    }
+                  }
+                  if (pick?.position) {
+                    onChangeDestination(pick.name, pick.position);
+                    setDestInput(pick.name);
+                    setActiveField(null);
+                  }
+                }}
                 placeholder="Enter destination..."
                 className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
@@ -446,6 +485,27 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                   {route.recommendation_reason}
                 </p>
+
+                {route.is_available && onStartNavigation && (
+                  <div className="mt-2.5 flex items-center justify-end">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectRoute(route.route_id);
+                        onStartNavigation(route.route_id);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        isSelected
+                          ? "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
+                          : "border border-emerald-600 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
+                      }`}
+                    >
+                      <Navigation className="h-3.5 w-3.5" />
+                      Start Navigation
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}

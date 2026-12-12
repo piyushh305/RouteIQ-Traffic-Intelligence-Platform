@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TopBar } from "../components/TopBar";
 import { SearchPanel } from "../components/SearchPanel";
+import { NavigationOverlay } from "../components/NavigationOverlay";
 import { formatDistance, formatDuration, provenanceBadge } from "../utils/formatters";
 import { RouteOption } from "../types/routeiq";
 
@@ -135,5 +136,52 @@ describe("RouteIQ formatters and UI components", () => {
 
     fireEvent.click(screen.getByText("US-101 Direct"));
     expect(onSelect).toHaveBeenCalledWith("r-closed");
+  });
+
+  it("renders Google Maps-style NavigationOverlay with turn banner and Exit button", () => {
+    const onExit = vi.fn();
+    render(
+      <NavigationOverlay
+        route={{
+          ...SAMPLE_ROUTES[0],
+          instructions: [
+            {
+              index: 0,
+              maneuver: "DEPART",
+              message: "Head south on MG Road",
+              street: "MG Road",
+              route_offset_meters: 0,
+              travel_time_seconds: 0,
+              point: { lat: 12.9756, lon: 77.6066 },
+            },
+            {
+              index: 1,
+              maneuver: "TURN_RIGHT",
+              message: "Turn right onto Outer Ring Road",
+              street: "Outer Ring Road",
+              route_offset_meters: 1200,
+              travel_time_seconds: 180,
+              point: { lat: 12.96, lon: 77.65 },
+            },
+          ],
+        }}
+        currentPosition={{ lat: 12.9756, lon: 77.6066 }}
+        currentStepIndex={0}
+        simulating={false}
+        voiceEnabled={false}
+        followCamera={true}
+        speedKmh={40}
+        gpsTracking={false}
+        onToggleSimulating={vi.fn()}
+        onToggleVoice={vi.fn()}
+        onRecenterFollow={vi.fn()}
+        onJumpToStep={vi.fn()}
+        onExit={onExit}
+      />
+    );
+    expect(screen.getByText("Turn right onto Outer Ring Road")).toBeInTheDocument();
+    expect(screen.getByText("Outer Ring Road")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Exit"));
+    expect(onExit).toHaveBeenCalledTimes(1);
   });
 });

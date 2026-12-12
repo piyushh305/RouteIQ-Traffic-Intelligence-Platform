@@ -37,6 +37,10 @@ interface GoogleMapViewProps {
   userReports: CrowdsourcedReportItem[];
   showTrafficLayer: boolean;
   pickReportMode: boolean;
+  navigationActive?: boolean;
+  navPosition?: Coordinate | null;
+  navHeading?: number;
+  followNavCamera?: boolean;
   onToggleTrafficLayer: () => void;
   onSelectRoute: (routeId: string) => void;
   onMapClickForReport: (coord: Coordinate) => void;
@@ -68,6 +72,17 @@ function makeBadgeSvg(bg: string, label: string): string {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
+function makeNavArrowSvg(headingDeg: number): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 38 38">
+    <circle cx="19" cy="19" r="17" fill="#2563eb" fill-opacity="0.22"/>
+    <g transform="rotate(${Math.round(headingDeg)} 19 19)">
+      <circle cx="19" cy="19" r="11" fill="#ffffff" stroke="#2563eb" stroke-width="2.5"/>
+      <polygon points="19,10 25,24 19,20.5 13,24" fill="#2563eb"/>
+    </g>
+  </svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
 const GoogleOverlays: React.FC<
   Omit<GoogleMapViewProps, "apiKey" | "dark"> & {
     fitTrigger: number;
@@ -86,6 +101,10 @@ const GoogleOverlays: React.FC<
   userReports,
   showTrafficLayer,
   pickReportMode,
+  navigationActive,
+  navPosition,
+  navHeading = 0,
+  followNavCamera,
   fitTrigger,
   recenterTrigger,
   onSelectRoute,
@@ -107,9 +126,18 @@ const GoogleOverlays: React.FC<
     map.setOptions({ draggableCursor: pickReportMode ? "crosshair" : null });
   }, [map, pickReportMode]);
 
-  // Fit bounds when routes change or fit button is clicked
+  const routesKey = routes.map((r) => `${r.route_id}:${r.coordinates.length}`).join("|");
+
+  // Move map camera to Location A (origin) when origin or calculated routes change
   useEffect(() => {
-    if (!map) return;
+    if (!map || navigationActive) return;
+    map.panTo({ lat: origin.lat, lng: origin.lon });
+    map.setZoom(14);
+  }, [map, origin.lat, origin.lon, routesKey, navigationActive]);
+
+  // Fit full corridor bounds when user explicitly clicks "Fit routes to viewport"
+  useEffect(() => {
+    if (!map || navigationActive || fitTrigger === 0) return;
     const pts = routes.flatMap((r) => r.coordinates);
     const bounds = new google.maps.LatLngBounds();
     if (pts.length > 0) {
@@ -119,7 +147,16 @@ const GoogleOverlays: React.FC<
       bounds.extend({ lat: destination.lat, lng: destination.lon });
     }
     map.fitBounds(bounds, 70);
-  }, [map, origin.lat, origin.lon, destination.lat, destination.lon, routes.length, fitTrigger]);
+  }, [map, fitTrigger]);
+
+  // Follow live vehicle camera during turn-by-turn navigation
+  useEffect(() => {
+    if (!map || !navigationActive || !followNavCamera || !navPosition) return;
+    map.panTo({ lat: navPosition.lat, lng: navPosition.lon });
+    if ((map.getZoom() ?? 12) < 15) {
+      map.setZoom(16);
+    }
+  }, [map, navigationActive, followNavCamera, navPosition?.lat, navPosition?.lon]);
 
   useEffect(() => {
     if (!map || recenterTrigger === 0) return;
@@ -238,11 +275,25 @@ const GoogleOverlays: React.FC<
       subtitle: `${destination.lat.toFixed(4)}, ${destination.lon.toFixed(4)}`,
     });
 
-    if (userPosition) {
+    if (userPosition && !navigationActive) {
       addMarker(userPosition, "#2563eb", "You", 105, {
         position: userPosition,
         title: "Current Location",
       });
+    }
+
+    if (navigationActive && navPosition) {
+      const navMarker = new google.maps.Marker({
+        map,
+        position: { lat: navPosition.lat, lng: navPosition.lon },
+        zIndex: 130,
+        icon: {
+          url: makeNavArrowSvg(navHeading),
+          scaledSize: new google.maps.Size(38, 38),
+          anchor: new google.maps.Point(19, 19),
+        },
+      });
+      markers.push(navMarker);
     }
 
     incidents.forEach((inc) => {
@@ -276,7 +327,7 @@ const GoogleOverlays: React.FC<
     return () => {
       markers.forEach((m) => m.setMap(null));
     };
-  }, [map, origin, destination, userPosition, incidents, anomalies, userReports, onSelectPopup]);
+  }, [map, origin, destination, userPosition, navigationActive, navPosition, navHeading, incidents, anomalies, userReports, onSelectPopup]);
 
   return null;
 };
@@ -421,20 +472,22 @@ export const GoogleMapView: React.FC<GoogleMapViewProps> = (props) => {
         </div>
       )}
 
-      <div className="absolute bottom-4 right-3 z-20 hidden rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-[11px] shadow-sm dark:border-slate-700 dark:bg-slate-900/95 sm:block">
-        <div className="mb-1 font-semibold text-slate-700 dark:text-slate-200">
-          Google Maps + RouteIQ Traffic Legend
+      {!props.navigationActive && (
+        <div className="absolute bottom-4 right-3 z-20 hidden rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-[11px] shadow-sm dark:border-slate-700 dark:bg-slate-900/95 sm:block">
+          <div className="mb-1 font-semibold text-slate-700 dark:text-slate-200">
+            Google Maps + RouteIQ Traffic Legend
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-slate-600 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Clear</span>
+            <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Moderate</span>
+            <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-orange-500" /> Heavy</span>
+            <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-red-600" /> Severe</span>
+            <span className="inline-flex items-center gap-1 font-medium text-red-700 dark:text-red-400">
+              <ShieldBan className="h-3 w-3" /> Closed (Dashed)
+            </span>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-slate-600 dark:text-slate-300">
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Clear</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Moderate</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-orange-500" /> Heavy</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-red-600" /> Severe</span>
-          <span className="inline-flex items-center gap-1 font-medium text-red-700 dark:text-red-400">
-            <ShieldBan className="h-3 w-3" /> Closed (Dashed)
-          </span>
-        </div>
-      </div>
+      )}
     </div>
   );
 };

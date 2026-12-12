@@ -33,6 +33,10 @@ interface MapViewProps {
   userReports: CrowdsourcedReportItem[];
   showTrafficLayer: boolean;
   pickReportMode: boolean;
+  navigationActive?: boolean;
+  navPosition?: Coordinate | null;
+  navHeading?: number;
+  followNavCamera?: boolean;
   onToggleTrafficLayer: () => void;
   onSelectRoute: (routeId: string) => void;
   onMapClickForReport: (coord: Coordinate) => void;
@@ -94,6 +98,10 @@ const MapLibreMapView: React.FC<MapViewProps> = ({
   userReports,
   showTrafficLayer,
   pickReportMode,
+  navigationActive,
+  navPosition,
+  navHeading = 0,
+  followNavCamera,
   onToggleTrafficLayer,
   onSelectRoute,
   onMapClickForReport,
@@ -340,9 +348,22 @@ const MapLibreMapView: React.FC<MapViewProps> = ({
     map.fitBounds(bounds, { padding: 70, duration: 500 });
   };
 
+  const routesKey = routes.map((r) => `${r.route_id}:${r.coordinates.length}`).join("|");
+
   useEffect(() => {
-    if (mapReady) fitRoutes();
-  }, [mapReady, origin.lat, origin.lon, destination.lat, destination.lon, routes.length]);
+    if (!mapReady || navigationActive) return;
+    mapRef.current?.flyTo({ center: [origin.lon, origin.lat], zoom: 13.5, duration: 600 });
+  }, [mapReady, origin.lat, origin.lon, routesKey, navigationActive]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !navigationActive || !followNavCamera || !navPosition) return;
+    map.easeTo({
+      center: [navPosition.lon, navPosition.lat],
+      zoom: Math.max(map.getZoom(), 15.5),
+      duration: 450,
+    });
+  }, [mapReady, navigationActive, followNavCamera, navPosition?.lat, navPosition?.lon]);
 
   // Render markers (Origin, Destination, User GPS, Incidents, Anomalies, Reports)
   useEffect(() => {
@@ -374,8 +395,18 @@ const MapLibreMapView: React.FC<MapViewProps> = ({
     addPin(origin, "#16a34a", "A", `<div class="text-xs font-semibold text-slate-900">Origin</div><div class="text-[11px] text-slate-600">${origin.lat.toFixed(4)}, ${origin.lon.toFixed(4)}</div>`);
     addPin(destination, "#dc2626", "B", `<div class="text-xs font-semibold text-slate-900">Destination</div><div class="text-[11px] text-slate-600">${destination.lat.toFixed(4)}, ${destination.lon.toFixed(4)}</div>`);
 
-    if (userPosition) {
+    if (userPosition && !navigationActive) {
       addPin(userPosition, "#2563eb", "You", `<div class="text-xs font-semibold text-slate-900">Current Location</div>`);
+    }
+
+    if (navigationActive && navPosition) {
+      const navEl = document.createElement("div");
+      navEl.className = "flex h-9 w-9 items-center justify-center rounded-full bg-blue-600/20";
+      navEl.innerHTML = `<div style="transform: rotate(${Math.round(navHeading)}deg)" class="flex h-6 w-6 items-center justify-center rounded-full border-2 border-blue-600 bg-white shadow-md"><span style="color:#2563eb;font-size:12px;font-weight:900;line-height:1">▲</span></div>`;
+      const navMarker = new maplibregl.Marker({ element: navEl })
+        .setLngLat([navPosition.lon, navPosition.lat])
+        .addTo(map);
+      markersRef.current.push(navMarker);
     }
 
     incidents.forEach((inc) => {
@@ -418,7 +449,7 @@ const MapLibreMapView: React.FC<MapViewProps> = ({
         </div>`
       );
     });
-  }, [origin, destination, userPosition, incidents, anomalies, userReports]);
+  }, [origin, destination, userPosition, navigationActive, navPosition, navHeading, incidents, anomalies, userReports]);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-slate-200 dark:bg-slate-900">
@@ -489,18 +520,20 @@ const MapLibreMapView: React.FC<MapViewProps> = ({
       </div>
 
       {/* Accessible Legend */}
-      <div className="absolute bottom-4 right-3 z-20 hidden rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-[11px] shadow-sm dark:border-slate-700 dark:bg-slate-900/95 sm:block">
-        <div className="mb-1 font-semibold text-slate-700 dark:text-slate-200">Traffic & Disruption Legend</div>
-        <div className="flex flex-wrap items-center gap-3 text-slate-600 dark:text-slate-300">
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Clear</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Moderate</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-orange-500" /> Heavy</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-red-600" /> Severe</span>
-          <span className="inline-flex items-center gap-1 font-medium text-red-700 dark:text-red-400">
-            <ShieldBan className="h-3 w-3" /> Closed (Dashed)
-          </span>
+      {!navigationActive && (
+        <div className="absolute bottom-4 right-3 z-20 hidden rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-[11px] shadow-sm dark:border-slate-700 dark:bg-slate-900/95 sm:block">
+          <div className="mb-1 font-semibold text-slate-700 dark:text-slate-200">Traffic & Disruption Legend</div>
+          <div className="flex flex-wrap items-center gap-3 text-slate-600 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Clear</span>
+            <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Moderate</span>
+            <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-orange-500" /> Heavy</span>
+            <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-red-600" /> Severe</span>
+            <span className="inline-flex items-center gap-1 font-medium text-red-700 dark:text-red-400">
+              <ShieldBan className="h-3 w-3" /> Closed (Dashed)
+            </span>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

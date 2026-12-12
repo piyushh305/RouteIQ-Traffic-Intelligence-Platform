@@ -118,6 +118,16 @@ export interface RouteSectionTraffic {
   is_closure: boolean;
 }
 
+export interface RouteInstruction {
+  index: number;
+  maneuver: string;
+  message: string;
+  street?: string | null;
+  route_offset_meters: number;
+  travel_time_seconds: number;
+  point: Coordinate;
+}
+
 export interface RouteOption {
   route_id: string;
   name: string;
@@ -138,6 +148,7 @@ export interface RouteOption {
   exclusion_reason?: string | null;
   coordinates: Coordinate[];
   traffic_sections: RouteSectionTraffic[];
+  instructions?: RouteInstruction[];
   relevant_incidents: TrafficIncidentItem[];
   has_confirmed_closure: boolean;
   has_suspected_anomaly: boolean;

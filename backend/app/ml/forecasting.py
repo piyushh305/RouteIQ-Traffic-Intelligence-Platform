@@ -22,12 +22,65 @@ from app.traffic.analyzer import classify_congestion
 
 logger = logging.getLogger(__name__)
 
-# Ensure repo root is importable for shared feature engineering
+# Ensure repo root is importable for shared feature engineering; fallback inline for isolated backend deploys
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from ml.preprocessing.features import FEATURE_COLUMNS, build_single_feature_row  # noqa: E402
+try:
+    from ml.preprocessing.features import FEATURE_COLUMNS, build_single_feature_row  # noqa: E402
+except ImportError:
+    import pandas as pd
+
+    FEATURE_COLUMNS = [
+        "current_speed",
+        "free_flow_speed",
+        "speed_ratio",
+        "speed_lag_1",
+        "speed_lag_3",
+        "rolling_mean_6",
+        "speed_trend",
+        "hour_sin",
+        "hour_cos",
+        "day_of_week",
+        "is_weekend",
+        "nearby_incidents",
+        "weather_severity",
+    ]
+
+    def build_single_feature_row(
+        current_speed: float,
+        free_flow_speed: float,
+        hour: int,
+        minute: int,
+        day_of_week: int,
+        nearby_incidents: int = 0,
+        weather_severity: float = 0.0,
+        recent_speeds: list[float] | None = None,
+    ) -> pd.DataFrame:
+        hist = recent_speeds or [current_speed]
+        lag_1 = hist[-2] if len(hist) >= 2 else current_speed
+        lag_3 = hist[-4] if len(hist) >= 4 else lag_1
+        roll_6 = float(np.mean(hist[-6:])) if hist else current_speed
+        trend = current_speed - lag_3
+        ratio = current_speed / max(free_flow_speed, 1.0)
+        hour_float = hour + minute / 60.0
+        row = {
+            "current_speed": float(current_speed),
+            "free_flow_speed": float(free_flow_speed),
+            "speed_ratio": float(ratio),
+            "speed_lag_1": float(lag_1),
+            "speed_lag_3": float(lag_3),
+            "rolling_mean_6": float(roll_6),
+            "speed_trend": float(trend),
+            "hour_sin": float(np.sin(2.0 * np.pi * hour_float / 24.0)),
+            "hour_cos": float(np.cos(2.0 * np.pi * hour_float / 24.0)),
+            "day_of_week": int(day_of_week),
+            "is_weekend": 1 if day_of_week >= 5 else 0,
+            "nearby_incidents": int(nearby_incidents),
+            "weather_severity": float(weather_severity),
+        }
+        return pd.DataFrame([row], columns=FEATURE_COLUMNS)
 
 
 class CongestionForecastService:

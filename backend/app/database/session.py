@@ -24,10 +24,10 @@ def get_engine():
     if _engine is None:
         settings = get_settings()
         connect_args = {}
-        if settings.database_url.startswith("sqlite"):
+        if settings.effective_database_url.startswith("sqlite"):
             connect_args = {"check_same_thread": False}
         _engine = create_async_engine(
-            settings.database_url,
+            settings.effective_database_url,
             echo=False,
             pool_pre_ping=True,
             connect_args=connect_args,

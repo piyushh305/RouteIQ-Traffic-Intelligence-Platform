@@ -12,7 +12,12 @@ from app.schemas.common import (
     DataProvenance,
     ProvenanceMetadata,
 )
-from app.schemas.routing import RouteOption, RoutePreference, RouteSectionTraffic
+from app.schemas.routing import (
+    RouteInstruction,
+    RouteOption,
+    RoutePreference,
+    RouteSectionTraffic,
+)
 from app.schemas.search import LocationSuggestion
 from app.schemas.traffic import (
     CongestionLevel,
@@ -378,6 +383,55 @@ class DemoTrafficProvider(TrafficProvider):
                 ),
             ]
 
+            corridor_label = str(spec["name"]).split("(")[0].strip()
+            instructions = [
+                RouteInstruction(
+                    index=0,
+                    maneuver="DEPART",
+                    message=f"Head toward {corridor_label}",
+                    street=corridor_label,
+                    route_offset_meters=0,
+                    travel_time_seconds=0,
+                    point=coords[0],
+                ),
+                RouteInstruction(
+                    index=1,
+                    maneuver="TURN_RIGHT" if float(spec["offset"]) >= 0 else "TURN_LEFT",
+                    message=f"Merge onto {corridor_label}",
+                    street=corridor_label,
+                    route_offset_meters=int(round(road_dist_m * 0.22)),
+                    travel_time_seconds=int(round(travel_sec * 0.20)),
+                    point=coords[4],
+                ),
+                RouteInstruction(
+                    index=2,
+                    maneuver="KEEP_LEFT" if float(spec["offset"]) >= 0 else "KEEP_RIGHT",
+                    message=f"Continue straight along {corridor_label} flyover",
+                    street=corridor_label,
+                    route_offset_meters=int(round(road_dist_m * 0.52)),
+                    travel_time_seconds=int(round(travel_sec * 0.50)),
+                    point=coords[9],
+                ),
+                RouteInstruction(
+                    index=3,
+                    maneuver="TURN_LEFT" if float(spec["offset"]) >= 0 else "TURN_RIGHT",
+                    message="Take exit toward destination approach road",
+                    street="Destination Approach Rd",
+                    route_offset_meters=int(round(road_dist_m * 0.80)),
+                    travel_time_seconds=int(round(travel_sec * 0.80)),
+                    point=coords[13],
+                ),
+                RouteInstruction(
+                    index=4,
+                    maneuver="ARRIVE",
+                    message="You have arrived at your destination",
+                    street=None,
+                    route_offset_meters=road_dist_m,
+                    travel_time_seconds=travel_sec,
+                    point=coords[-1],
+                ),
+            ]
+
             routes.append(
                 RouteOption(
                     route_id=str(spec["id"]),
@@ -392,6 +446,7 @@ class DemoTrafficProvider(TrafficProvider):
                     recommendation_reason="Simulated Indian corridor candidate",
                     coordinates=coords,
                     traffic_sections=sections,
+                    instructions=instructions,
                     has_confirmed_closure=is_closed,
                 )
             )

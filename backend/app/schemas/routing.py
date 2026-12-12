@@ -26,6 +26,16 @@ class RouteSectionTraffic(BaseModel):
     is_closure: bool = False
 
 
+class RouteInstruction(BaseModel):
+    index: int
+    maneuver: str = "STRAIGHT"
+    message: str
+    street: Optional[str] = None
+    route_offset_meters: int = Field(default=0, ge=0)
+    travel_time_seconds: int = Field(default=0, ge=0)
+    point: Coordinate
+
+
 class RouteRequest(BaseModel):
     origin: Coordinate
     destination: Coordinate
@@ -56,6 +66,7 @@ class RouteOption(BaseModel):
     exclusion_reason: Optional[str] = None
     coordinates: list[Coordinate]
     traffic_sections: list[RouteSectionTraffic] = Field(default_factory=list)
+    instructions: list[RouteInstruction] = Field(default_factory=list)
     relevant_incidents: list[TrafficIncidentItem] = Field(default_factory=list)
     has_confirmed_closure: bool = False
     has_suspected_anomaly: bool = False
