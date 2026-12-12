@@ -4,7 +4,7 @@ All notable changes to **RouteIQ** will be documented in this file.
 
 ## [0.2.6] - 2026-12-12
 ### Added
-- **Auto Route Display on Search:** Selecting an autocomplete result or pressing Enter in Origin/Destination search (`SearchPanel.tsx` + `App.tsx`) now automatically computes routes and fits the map viewport.
+- **Auto Route Display & Focus on Origin (Location A):** Selecting an autocomplete result or pressing Enter in Origin/Destination search (`SearchPanel.tsx` + `App.tsx`) automatically computes and displays the route on the map and moves the map camera to Location A (`origin`) at street/city zoom in both `GoogleMapView.tsx` and `MapView.tsx` (while the Fit Routes control remains available for full-corridor bounds).
 - **Google Maps-Style Turn-by-Turn Navigation:**
   - Added `RouteInstruction` schema (`backend/app/schemas/routing.py`) and turn-by-turn instruction parsing in `TomTomProvider` (`instructionsType=text`) and `DemoTrafficProvider`.
   - Added `NavigationOverlay.tsx` with top emerald turn banner, maneuver icons, live distance countdown, "Then..." next-step strip, expandable steps drawer, optional voice guidance (`SpeechSynthesis`), live GPS `watchPosition` tracking, **Simulate Drive** preview mode, directional vehicle puck on both Google Maps & MapLibre, live ETA/speed bottom bar, and Exit control.

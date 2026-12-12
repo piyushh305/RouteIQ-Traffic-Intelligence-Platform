@@ -144,10 +144,11 @@ React + TypeScript + Vite + Tailwind + MapLibre GL JS + Recharts Frontend
 
 ## 10. Current Testing Status
 
-- **Pending Re-Verification (Post-Move Edits):** Added `vercel.json` / Vercel Services compatibility (`0.2.5`) and Google Maps-style turn-by-turn navigation + auto route display on search (`0.2.6`) directly inside `/Users/piyushyadav/Desktop/rerouter/`. Because the session's shell CWD `/Users/piyushyadav/rerouter` no longer existed after moving the folder to Desktop, `pytest`, `npm test`, and `npm run build` have **not** been re-executed yet after the `0.2.6` navigation edits.
-- **Last Executed Baseline (prior to Desktop move & `0.2.5`/`0.2.6` edits):**
-  - Backend `pytest`: `13 passed, 0 failed` (commit `e7d096a`).
-  - Frontend `vitest`: `3 passed, 0 failed`, `tsc && vite build` succeeded.
+- **Verified Post-Move (`0.2.6`):**
+  - Backend `pytest` (`/Users/piyushyadav/Desktop/rerouter/backend/.venv/bin/python -m pytest backend/tests`): `13 passed, 0 failed` (2.29s). *(Note: `.venv/bin/pytest` script shebang still points to pre-move path; run via `backend/.venv/bin/python -m pytest` or recreate `.venv`.)*
+  - Frontend `vitest` (`npm test`): `4 passed, 0 failed` (including `NavigationOverlay` test).
+  - Frontend production build (`npm run build` / `tsc && vite build`): succeeded cleanly in 2.63s.
+- **Prior Baseline Verification (`0.2.4` / commit `e7d096a`):**
   - Live TomTom India verification passed across Bengaluru, Delhi NCR, Mumbai, and Jodhpur → New Delhi (`shortest`).
   - Live Vercel Services deploy (`dpl_3KJSae3hvGbV1PZkczLHT58FePed`) reached `READY` (`https://rerouter-nine.vercel.app`).
 
@@ -172,8 +173,9 @@ React + TypeScript + Vite + Tailwind + MapLibre GL JS + Recharts Frontend
 
 ## 13. Session Handover
 
-- **Last Updated:** 2026-12-12T09:20:00+05:30
-- **Last Completed Task:** Implemented auto route display on search (`SearchPanel.tsx`, `App.tsx`) and Google Maps-style turn-by-turn navigation (`RouteInstruction` backend schema + TomTom `instructionsType=text` + Demo instructions + `NavigationOverlay.tsx` + vehicle arrow markers/camera follow in `GoogleMapView.tsx` and `MapView.tsx`).
+- **Last Updated:** 2026-12-12T09:30:00+05:30
+- **Last Completed Task:** Recovered `NavigationOverlay.tsx` into `~/Desktop/rerouter`, implemented focus-on-origin (`Location A`) map camera behavior on route search (`GoogleMapView.tsx`, `MapView.tsx`), and verified all backend (`13 passed`) and frontend (`4 passed`, `tsc && vite build`) suites cleanly.
 - **Files Created or Modified (Uncommitted in `~/Desktop/rerouter`):** `vercel.json`, `.vercelignore`, `backend/app/core/config.py`, `backend/app/database/session.py`, `backend/app/ml/forecasting.py`, `backend/app/schemas/routing.py`, `backend/app/providers/tomtom.py`, `backend/app/providers/demo.py`, `frontend/src/types/routeiq.ts`, `frontend/src/utils/formatters.ts`, `frontend/src/components/NavigationOverlay.tsx`, `frontend/src/components/SearchPanel.tsx`, `frontend/src/components/GoogleMapView.tsx`, `frontend/src/components/MapView.tsx`, `frontend/src/App.tsx`, `frontend/src/__tests__/components.test.tsx`, `CHANGELOG.md`, `PROJECT_CONTEXT.md`.
-- **Last Verified Working State:** Live Vercel deployment `dpl_3KJSae3hvGbV1PZkczLHT58FePed` at `https://rerouter-nine.vercel.app` (prior to `0.2.6` navigation edits).
-- **Instructions for Resuming Development:** Open `/Users/piyushyadav/Desktop/rerouter` as workspace, run `pytest` and `npm test && npm run build`, then commit and push to trigger Vercel Git auto-deploy.
+- **Last Verified Working State:** Post-move `0.2.6` verified locally (`13` backend tests + `4` frontend tests + `tsc && vite build` passing). Prior deployed baseline `dpl_3KJSae3hvGbV1PZkczLHT58FePed` is live at `https://rerouter-nine.vercel.app`.
+- **Latest Map & Navigation Update:** Updated `GoogleMapView.tsx` and `MapView.tsx` so searching Location A -> Location B moves/centers the map onto Location A (`origin`) while displaying the routes, alongside the Google Maps-style turn-by-turn navigation system (`NavigationOverlay.tsx`).
+- **Instructions for Resuming Development:** Open `/Users/piyushyadav/Desktop/rerouter` as workspace, commit and push to trigger Vercel Git auto-deploy (`git add -A && git commit && git push`).
